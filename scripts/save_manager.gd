@@ -4,6 +4,18 @@ class_name SaveManager
 
 const SAVE_PATH := "user://bloodhammer_save.json"
 
+func has_save() -> bool:
+	if OS.has_feature("web"):
+		return _web_has_save()
+	return FileAccess.file_exists(SAVE_PATH)
+
+func _web_has_save() -> bool:
+	# On web, user:// maps to IndexedDB; check via JavaScript bridge
+	if OS.has_feature("web"):
+		var js = "localStorage.getItem('bloodhammer_save') !== null"
+		return JavaScriptBridge.eval(js) == true
+	return false
+
 func save_game(game_manager: GameManager, upgrade_manager: UpgradeManager, island_map: IslandMap, wall: Wall, prestige_manager: PrestigeManager = null) -> void:
 	var data = {
 		"credits": game_manager.credits,
@@ -18,12 +30,23 @@ func save_game(game_manager: GameManager, upgrade_manager: UpgradeManager, islan
 	}
 	if prestige_manager:
 		data["prestige"] = prestige_manager.get_save_data()
+	var json = JSON.stringify(data, "  ")
+	if OS.has_feature("web"):
+		# Persist to localStorage as fallback for web builds
+		JavaScriptBridge.eval("localStorage.setItem('bloodhammer_save', %s)" % JSON.stringify(json))
 	var file = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if file:
-		file.store_string(JSON.stringify(data, "  "))
+		file.store_string(json)
 		file.close()
 
 func load_game() -> Dictionary:
+	if OS.has_feature("web"):
+		var js = "localStorage.getItem('bloodhammer_save')"
+		var raw = JavaScriptBridge.eval(js)
+		if raw != null and raw != "null" and raw != "":
+			var data = JSON.parse_string(str(raw))
+			if data:
+				return data
 	if not FileAccess.file_exists(SAVE_PATH):
 		return {}
 	var file = FileAccess.open(SAVE_PATH, FileAccess.READ)
@@ -34,9 +57,6 @@ func load_game() -> Dictionary:
 		if data:
 			return data
 	return {}
-
-func has_save() -> bool:
-	return FileAccess.file_exists(SAVE_PATH)
 
 func delete_save() -> void:
 	if has_save():
