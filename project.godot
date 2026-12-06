@@ -7,8 +7,8 @@ config_version=5
 [application]
 
 config/name="Bloodhammer"
-config/description="A dystopian anti-capitalist cyber-medieval tower defense idle game"
-run/main_scene="res://scenes/main.tscn"
+config/description="A dystopian anti-capitalist cyber-medieval tower defense idle game — a game by Entropia"
+run/main_scene="res://scenes/splash.tscn"
 config/features=PackedStringArray("4.2", "Forward Plus")
 
 [display]

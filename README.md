@@ -2,6 +2,8 @@
 
 **A dystopian anti-capitalist cyber-medieval tower defense idle game**
 
+🎮 **A game by [Entropia](https://github.com/misterficker33)**
+
 > *"The hammer falls on the corps. The spire stands red."*
 
 ---
