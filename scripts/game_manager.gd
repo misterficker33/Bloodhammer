@@ -29,16 +29,17 @@ func _process(delta: float) -> void:
 		return
 	game_time += delta
 	if credits_per_second > 0.0:
-		add_credits(int(credits_per_second * delta * 60) / 60)
+		credits += credits_per_second * delta
+		credits_changed.emit(int(credits))
 
-func add_credits(amount: int) -> void:
+func add_credits(amount: float) -> void:
 	credits += amount
-	credits_changed.emit(credits)
+	credits_changed.emit(int(credits))
 
 func spend_credits(amount: int) -> bool:
 	if credits >= amount:
 		credits -= amount
-		credits_changed.emit(credits)
+		credits_changed.emit(int(credits))
 		return true
 	return false
 
@@ -60,3 +61,12 @@ func buy_defender() -> bool:
 func end_game() -> void:
 	is_game_over = true
 	game_over.emit()
+
+func apply_loaded_state(data: Dictionary) -> void:
+	credits = data.get("credits", starting_credits)
+	current_wave = data.get("current_wave", 0)
+	credits_per_second = data.get("credits_per_second", 1.0)
+	defender_cost = data.get("defender_cost", base_defender_cost)
+	game_time = data.get("game_time", 0.0)
+	credits_changed.emit(int(credits))
+	defender_cost_changed.emit(defender_cost)
