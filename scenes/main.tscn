@@ -5,8 +5,9 @@
 [ext_resource type="Script" path="res://scripts/wave_spawner.gd" id="3_ws"]
 [ext_resource type="Script" path="res://scripts/upgrade_manager.gd" id="4_um"]
 [ext_resource type="Script" path="res://scripts/save_manager.gd" id="5_sm"]
-[ext_resource type="PackedScene" path="res://scenes/wall.tscn" id="6_wall"]
-[ext_resource type="PackedScene" path="res://scenes/map.tscn" id="7_map"]
+[ext_resource type="Script" path="res://scripts/prestige_manager.gd" id="6_pm"]
+[ext_resource type="PackedScene" path="res://scenes/wall.tscn" id="7_wall"]
+[ext_resource type="PackedScene" path="res://scenes/map.tscn" id="8_map"]
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -25,6 +26,9 @@ script = ExtResource("4_um")
 
 [node name="SaveManager" type="Node" parent="."]
 script = ExtResource("5_sm")
+
+[node name="PrestigeManager" type="Node" parent="."]
+script = ExtResource("6_pm")
 
 [node name="WaveSpawner" type="Node" parent="."]
 script = ExtResource("3_ws")
@@ -48,10 +52,10 @@ grow_vertical = 2
 
 [node name="GameArea" type="Node2D" parent="DefenseView"]
 
-[node name="Wall" parent="DefenseView/GameArea" instance=ExtResource("6_wall")]
+[node name="Wall" parent="DefenseView/GameArea" instance=ExtResource("7_wall")]
 position = Vector2(80, 360)
 
-[node name="IslandMap" parent="." instance=ExtResource("7_map")]
+[node name="IslandMap" parent="." instance=ExtResource("8_map")]
 visible = false
 
 [node name="UpgradesView" type="Control" parent="."]
@@ -142,6 +146,17 @@ theme_override_font_sizes/font_size = 16
 [node name="LoadButton" type="Button" parent="UI/TopBar"]
 layout_mode = 2
 text = "📂 Load"
+theme_override_font_sizes/font_size = 16
+
+[node name="EssenceLabel" type="Label" parent="UI/TopBar"]
+layout_mode = 2
+text = "🔥 Essence: 0"
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(1, 0.5, 0.1, 1)
+
+[node name="PrestigeButton" type="Button" parent="UI/TopBar"]
+layout_mode = 2
+text = "🔥 Systemumsturz (Wave 5+)"
 theme_override_font_sizes/font_size = 16
 
 [node name="BottomBar" type="HBoxContainer" parent="UI"]

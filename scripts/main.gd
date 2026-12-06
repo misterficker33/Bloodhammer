@@ -3,6 +3,7 @@ extends Control
 @onready var game_manager: GameManager = $GameManager
 @onready var upgrade_manager: UpgradeManager = $UpgradeManager
 @onready var save_manager: SaveManager = $SaveManager
+@onready var prestige_manager: PrestigeManager = $PrestigeManager
 @onready var wave_spawner: WaveSpawner = $WaveSpawner
 @onready var wall: Wall = $DefenseView/GameArea/Wall
 @onready var island_map: IslandMap = $IslandMap
@@ -16,6 +17,8 @@ extends Control
 @onready var upgrades_tab: Button = $UI/TopBar/UpgradesTab
 @onready var save_button: Button = $UI/TopBar/SaveButton
 @onready var load_button: Button = $UI/TopBar/LoadButton
+@onready var prestige_button: Button = $UI/TopBar/PrestigeButton
+@onready var essence_label: Label = $UI/TopBar/EssenceLabel
 @onready var game_over_label: Label = $UI/GameOverLabel
 @onready var defense_view: Control = $DefenseView
 @onready var map_view: Control = $IslandMap
@@ -45,6 +48,7 @@ func _ready() -> void:
 	upgrades_tab.pressed.connect(func(): _switch_view("upgrades"))
 	save_button.pressed.connect(_on_save_pressed)
 	load_button.pressed.connect(_on_load_pressed)
+	prestige_button.pressed.connect(_on_prestige_pressed)
 	island_map.setup(game_manager)
 	_build_upgrade_buttons()
 	game_over_label.visible = false
@@ -170,7 +174,7 @@ func _place_defender() -> void:
 		game_manager.add_credits(game_manager.defender_cost)
 		return
 	var defender: Defender = defender_scene.instantiate()
-	var dmg = 10 + game_manager.current_wave * 2 + upgrade_manager.get_damage_bonus()
+	var dmg = 10 + game_manager.current_wave * 2 + upgrade_manager.get_damage_bonus() + prestige_manager.get_essence_bonus_damage()
 	var cd = 1.0 * upgrade_manager.get_cooldown_multiplier()
 	defender.setup(dmg, 250.0, cd)
 	wall.place_defender(slot, defender)
@@ -181,8 +185,41 @@ func _on_save_pressed() -> void:
 func _on_load_pressed() -> void:
 	_do_load()
 
+func _on_prestige_pressed() -> void:
+	if not prestige_manager.can_prestige(game_manager.current_wave):
+		return
+	var gained = prestige_manager.perform_prestige(game_manager.current_wave, island_map.get_conquered_count())
+	_reset_run()
+	essence_label.text = "🔥 Essence: %d (+%d)" % [prestige_manager.essence, gained]
+	_update_ui()
+
+func _reset_run() -> void:
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		enemy.queue_free()
+	wave_spawner.wave_cleared()
+	game_manager.credits = game_manager.starting_credits
+	game_manager.current_wave = 0
+	game_manager.credits_per_second = 1.0
+	game_manager.defender_cost = game_manager.base_defender_cost
+	game_manager.is_game_over = false
+	game_manager.credits_changed.emit(int(game_manager.credits))
+	game_manager.defender_cost_changed.emit(game_manager.defender_cost)
+	for i in range(wall.slots.size()):
+		if wall.slots[i] != null:
+			wall.slots[i].queue_free()
+			wall.slots[i] = null
+	wall.restore(wall.base_max_hp, wall.base_max_hp)
+	for island in island_map.islands:
+		island.is_conquered = false
+		island.is_being_conquered = false
+		island.conquest_progress = 0.0
+		island._update_visuals()
+	island_map._update_tribute()
+	game_over_label.visible = false
+	start_wave_button.disabled = false
+
 func _do_save() -> void:
-	save_manager.save_game(game_manager, upgrade_manager, island_map, wall)
+	save_manager.save_game(game_manager, upgrade_manager, island_map, wall, prestige_manager)
 
 func _do_load() -> void:
 	var data = save_manager.load_game()
@@ -190,6 +227,9 @@ func _do_load() -> void:
 		return
 	game_manager.apply_loaded_state(data)
 	upgrade_manager.load_data(data.get("upgrades", {}))
+	if data.has("prestige"):
+		prestige_manager.load_data(data["prestige"])
+	essence_label.text = "🔥 Essence: %d" % prestige_manager.essence
 	wall.restore(data.get("wall_hp", 200), wall.base_max_hp + upgrade_manager.get_wall_hp_bonus())
 	wall.apply_upgrades(upgrade_manager.get_extra_slots(), upgrade_manager.get_wall_hp_bonus())
 	island_map.load_island_data(data.get("islands", []), upgrade_manager.get_tribute_multiplier())
@@ -203,5 +243,8 @@ func _try_auto_load() -> void:
 func _update_ui() -> void:
 	credits_label.text = "⚡ %d (+%.0f/s)" % [int(game_manager.credits), game_manager.credits_per_second]
 	wave_label.text = "🌊 Wave: %d" % game_manager.current_wave
+	essence_label.text = "🔥 Essence: %d" % prestige_manager.essence
+	prestige_button.disabled = not prestige_manager.can_prestige(game_manager.current_wave)
+	prestige_button.text = "🔥 Systemumsturz (+%d)" % prestige_manager.calculate_essence_gain(game_manager.current_wave, island_map.get_conquered_count()) if prestige_manager.can_prestige(game_manager.current_wave) else "🔥 Systemumsturz (Wave 5+)"
 	buy_defender_button.disabled = game_manager.credits < game_manager.defender_cost or current_view != "defense"
 	load_button.disabled = not save_manager.has_save()
