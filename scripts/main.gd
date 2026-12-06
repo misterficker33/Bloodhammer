@@ -32,8 +32,6 @@ var auto_save_timer: float = 0.0
 
 func _ready() -> void:
 	defender_scene = preload("res://scenes/defender.tscn")
-	VFX.setup_glow(self)
-	VFX.setup_camera(self)
 	game_manager.credits_changed.connect(_on_credits_changed)
 	game_manager.wave_started.connect(_on_wave_started)
 	game_manager.wave_cleared.connect(_on_wave_cleared)
