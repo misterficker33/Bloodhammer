@@ -1,7 +1,9 @@
-[gd_scene load_steps=3 format=3 uid="uid://bloodhammer_main"]
+[gd_scene load_steps=5 format=3 uid="uid://bloodhammer_main"]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://scripts/game_manager.gd" id="2_gm"]
+[ext_resource type="Script" path="res://scripts/wave_spawner.gd" id="3_ws"]
+[ext_resource type="PackedScene" path="res://scenes/wall.tscn" id="4_wall"]
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -15,6 +17,9 @@ script = ExtResource("1_main")
 [node name="GameManager" type="Node" parent="."]
 script = ExtResource("2_gm")
 
+[node name="WaveSpawner" type="Node" parent="."]
+script = ExtResource("3_ws")
+
 [node name="Background" type="ColorRect" parent="."]
 layout_mode = 1
 anchors_preset = 15
@@ -22,7 +27,12 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.05, 0.05, 0.08, 1)
+color = Color(0.04, 0.04, 0.07, 1)
+
+[node name="GameArea" type="Node2D" parent="."]
+
+[node name="Wall" parent="GameArea" instance=ExtResource("4_wall")]
+position = Vector2(80, 360)
 
 [node name="UI" type="CanvasLayer" parent="."]
 
@@ -32,17 +42,25 @@ anchors_preset = 10
 anchor_right = 1.0
 offset_bottom = 50.0
 grow_horizontal = 2
-theme_override_constants/separation = 20
+theme_override_constants/separation = 30
 
 [node name="CreditsLabel" type="Label" parent="UI/TopBar"]
 layout_mode = 2
 text = "⚡ Credits: 100"
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(1, 0.9, 0.3, 1)
 
 [node name="WaveLabel" type="Label" parent="UI/TopBar"]
 layout_mode = 2
 text = "🌊 Wave: 0"
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.4, 0.7, 1, 1)
+
+[node name="WallHPLabel" type="Label" parent="UI/TopBar"]
+layout_mode = 2
+text = "🧱 Wall: 200/200"
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(1, 0.4, 0.4, 1)
 
 [node name="BottomBar" type="HBoxContainer" parent="UI"]
 layout_mode = 1
@@ -54,8 +72,33 @@ offset_top = -60.0
 grow_horizontal = 2
 grow_vertical = 0
 alignment = 1
+theme_override_constants/separation = 20
 
 [node name="StartWaveButton" type="Button" parent="UI/BottomBar"]
 layout_mode = 2
 text = "▶ Start Wave"
 theme_override_font_sizes/font_size = 20
+
+[node name="BuyDefenderButton" type="Button" parent="UI/BottomBar"]
+layout_mode = 2
+text = "🛡 Buy Defender (50 ⚡)"
+theme_override_font_sizes/font_size = 20
+
+[node name="GameOverLabel" type="Label" parent="UI"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -300.0
+offset_top = -60.0
+offset_right = 300.0
+offset_bottom = 60.0
+grow_horizontal = 2
+grow_vertical = 2
+text = "💀 THE SPIRE HAS FALLEN"
+theme_override_font_sizes/font_size = 40
+theme_override_colors/font_color = Color(1, 0.2, 0.2, 1)
+horizontal_alignment = 1
+vertical_alignment = 1

@@ -1,0 +1,53 @@
+extends Node2D
+
+class_name Defender
+
+@export var attack_damage: int = 10
+@export var attack_range: float = 200.0
+@export var attack_cooldown: float = 1.0
+
+var cooldown_timer: float = 0.0
+
+@onready var sprite: ColorRect = $Sprite
+@onready var range_indicator: Line2D = $RangeIndicator
+
+func _ready() -> void:
+	if range_indicator:
+		range_indicator.clear_points()
+
+func _process(delta: float) -> void:
+	cooldown_timer -= delta
+	if cooldown_timer <= 0.0:
+		var target = find_target()
+		if target:
+			attack(target)
+			cooldown_timer = attack_cooldown
+
+func find_target() -> Enemy:
+	var enemies = get_tree().get_nodes_in_group("enemies")
+	var closest: Enemy = null
+	var closest_dist: float = attack_range
+	for enemy in enemies:
+		if enemy.is_dead:
+			continue
+		var dist = global_position.distance_to(enemy.global_position)
+		if dist < closest_dist and enemy.global_position.x > global_position.x:
+			closest = enemy
+			closest_dist = dist
+	return closest
+
+func attack(target: Enemy) -> void:
+	target.take_damage(attack_damage)
+	_flash()
+
+func _flash() -> void:
+	if sprite:
+		sprite.color = Color(1.0, 1.0, 0.4, 1)
+		await get_tree().create_timer(0.1).timeout
+		if sprite:
+			sprite.color = Color(0.2, 0.6, 1.0, 1)
+
+func setup(dmg: int, rng: float, cd: float) -> void:
+	attack_damage = dmg
+	attack_range = rng
+	attack_cooldown = cd

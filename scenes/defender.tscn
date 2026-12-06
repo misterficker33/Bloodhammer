@@ -1,0 +1,22 @@
+[gd_scene load_steps=2 format=3 uid="uid://bloodhammer_defender"]
+
+[ext_resource type="Script" path="res://scripts/defender.gd" id="1_def"]
+
+[node name="Defender" type="Node2D"]
+script = ExtResource("1_def")
+
+[node name="Sprite" type="ColorRect" parent="."]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -12.0
+offset_top = -24.0
+offset_right = 12.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.2, 0.6, 1.0, 1)
+
+[node name="RangeIndicator" type="Line2D" parent="."]
