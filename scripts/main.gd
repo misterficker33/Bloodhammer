@@ -4,6 +4,7 @@ extends Control
 @onready var upgrade_manager: UpgradeManager = $UpgradeManager
 @onready var save_manager: SaveManager = $SaveManager
 @onready var prestige_manager: PrestigeManager = $PrestigeManager
+@onready var shop_manager: ShopManager = $ShopManager
 @onready var wave_spawner: WaveSpawner = $WaveSpawner
 @onready var wall: Wall = $DefenseView/GameArea/Wall
 @onready var island_map: IslandMap = $IslandMap
@@ -11,10 +12,11 @@ extends Control
 @onready var wave_label: Label = $UI/TopBar/WaveLabel
 @onready var wall_hp_label: Label = $UI/TopBar/WallHPLabel
 @onready var start_wave_button: Button = $UI/BottomBar/StartWaveButton
-@onready var buy_defender_button: Button = $UI/BottomBar/BuyDefenderButton
 @onready var defense_tab: Button = $UI/TopBar/DefenseTab
 @onready var map_tab: Button = $UI/TopBar/MapTab
 @onready var upgrades_tab: Button = $UI/TopBar/UpgradesTab
+@onready var shop_tab: Button = $UI/TopBar/ShopTab
+@onready var home_button: Button = $UI/TopBar/HomeButton
 @onready var save_button: Button = $UI/TopBar/SaveButton
 @onready var load_button: Button = $UI/TopBar/LoadButton
 @onready var prestige_button: Button = $UI/TopBar/PrestigeButton
@@ -23,11 +25,17 @@ extends Control
 @onready var defense_view: Control = $DefenseView
 @onready var map_view: Control = $IslandMap
 @onready var upgrades_view: Control = $UpgradesView
+@onready var shop_view: Control = $ShopView
 @onready var upgrades_container: VBoxContainer = $UpgradesView/ScrollContainer/UpgradesContainer
+@onready var shop_container: VBoxContainer = $ShopView/ScrollContainer/ShopContainer
+@onready var troop_container: HBoxContainer = $DefenseView/TroopPanel/TroopContainer
 
 var defender_scene: PackedScene
 var current_view: String = "defense"
+var selected_troop: String = "rifle"
 var upgrade_buttons: Dictionary = {}
+var shop_buttons: Dictionary = {}
+var troop_buttons: Dictionary = {}
 var auto_save_timer: float = 0.0
 
 func _ready() -> void:
@@ -43,16 +51,20 @@ func _ready() -> void:
 	wall.hp_changed.connect(_on_wall_hp_changed)
 	wall.wall_destroyed.connect(_on_wall_destroyed)
 	upgrade_manager.upgrade_purchased.connect(_on_upgrade_purchased)
+	shop_manager.item_purchased.connect(_on_shop_purchased)
 	start_wave_button.pressed.connect(_on_start_wave_pressed)
-	buy_defender_button.pressed.connect(_on_buy_defender_pressed)
 	defense_tab.pressed.connect(func(): _switch_view("defense"))
 	map_tab.pressed.connect(func(): _switch_view("map"))
 	upgrades_tab.pressed.connect(func(): _switch_view("upgrades"))
+	shop_tab.pressed.connect(func(): _switch_view("shop"))
+	home_button.pressed.connect(_on_home_pressed)
 	save_button.pressed.connect(_on_save_pressed)
 	load_button.pressed.connect(_on_load_pressed)
 	prestige_button.pressed.connect(_on_prestige_pressed)
 	island_map.setup(game_manager)
 	_build_upgrade_buttons()
+	_build_shop_buttons()
+	_build_troop_buttons()
 	game_over_label.visible = false
 	_switch_view("defense")
 	_try_auto_load()
@@ -69,19 +81,58 @@ func _switch_view(view: String) -> void:
 	defense_view.visible = view == "defense"
 	map_view.visible = view == "map"
 	upgrades_view.visible = view == "upgrades"
+	shop_view.visible = view == "shop"
 	defense_tab.disabled = view == "defense"
 	map_tab.disabled = view == "map"
 	upgrades_tab.disabled = view == "upgrades"
+	shop_tab.disabled = view == "shop"
 	_update_ui()
 
+func _on_home_pressed() -> void:
+	_do_save()
+	get_tree().change_scene_to_file("res://scenes/home.tscn")
+
+# --- Troop types ---
+func _build_troop_buttons() -> void:
+	for child in troop_container.get_children():
+		child.queue_free()
+	troop_buttons.clear()
+	for t in TroopTypes.types:
+		var btn = Button.new()
+		btn.custom_minimum_size = Vector2(160, 60)
+		btn.pressed.connect(func(): _on_troop_selected(t))
+		troop_container.add_child(btn)
+		troop_buttons[t] = btn
+	_refresh_troop_buttons()
+
+func _refresh_troop_buttons() -> void:
+	for t in troop_buttons:
+		var btn: Button = troop_buttons[t]
+		var info = TroopTypes.types[t]
+		if TroopTypes.is_unlocked(t):
+			btn.text = "%s Lv.%d%s" % [info["name"], TroopTypes.levels[t], " ✓" if t == selected_troop else ""]
+			btn.disabled = t == selected_troop
+		else:
+			btn.text = "🔒 %s (%d ⚡)" % [info["name"], info["unlock_cost"]]
+			btn.disabled = game_manager.credits < info["unlock_cost"]
+
+func _on_troop_selected(t: String) -> void:
+	if not TroopTypes.is_unlocked(t):
+		if game_manager.spend_credits(TroopTypes.types[t]["unlock_cost"]):
+			TroopTypes.unlock(t)
+	else:
+		selected_troop = t
+	_refresh_troop_buttons()
+	_update_ui()
+
+# --- Upgrades ---
 func _build_upgrade_buttons() -> void:
 	for child in upgrades_container.get_children():
 		child.queue_free()
 	upgrade_buttons.clear()
 	for upgrade_id in upgrade_manager.upgrades:
-		var u = upgrade_manager.upgrades[upgrade_id]
 		var btn = Button.new()
-		btn.custom_minimum_size = Vector2(400, 50)
+		btn.custom_minimum_size = Vector2(420, 50)
 		btn.pressed.connect(func(): _on_upgrade_button_pressed(upgrade_id))
 		upgrades_container.add_child(btn)
 		upgrade_buttons[upgrade_id] = btn
@@ -96,32 +147,65 @@ func _refresh_upgrade_buttons() -> void:
 			btn.disabled = true
 		else:
 			var cost = upgrade_manager.get_cost(upgrade_id)
-			btn.text = "%s Lv.%d/%d — %s — %d ⚡" % [u["name"], u["level"], u["max_level"], u["desc"], cost]
+			btn.text = "%s Lv.%d — %s — %d ⚡" % [u["name"], u["level"], u["desc"], cost]
 			btn.disabled = game_manager.credits < cost
 
 func _on_upgrade_button_pressed(upgrade_id: String) -> void:
 	var cost = upgrade_manager.get_cost(upgrade_id)
 	if game_manager.spend_credits(cost) and upgrade_manager.purchase(upgrade_id):
-		_apply_upgrade_effects(upgrade_id)
+		_apply_upgrade_effects()
 		_refresh_upgrade_buttons()
 		_update_ui()
 
-func _apply_upgrade_effects(upgrade_id: String) -> void:
-	match upgrade_id:
-		"wall_hp":
-			wall.apply_upgrades(upgrade_manager.get_extra_slots(), upgrade_manager.get_wall_hp_bonus())
-		"extra_slot":
-			wall.apply_upgrades(upgrade_manager.get_extra_slots(), upgrade_manager.get_wall_hp_bonus())
+func _apply_upgrade_effects() -> void:
+	wall.apply_upgrades(upgrade_manager.get_extra_slots(), upgrade_manager.get_wall_hp_bonus() + shop_manager.get_wall_hp_bonus())
 
 func _on_upgrade_purchased(_id: String, _level: int) -> void:
 	pass
 
+# --- Shop ---
+func _build_shop_buttons() -> void:
+	for child in shop_container.get_children():
+		child.queue_free()
+	shop_buttons.clear()
+	for item_id in shop_manager.items:
+		var btn = Button.new()
+		btn.custom_minimum_size = Vector2(420, 50)
+		btn.pressed.connect(func(): _on_shop_button_pressed(item_id))
+		shop_container.add_child(btn)
+		shop_buttons[item_id] = btn
+	_refresh_shop_buttons()
+
+func _refresh_shop_buttons() -> void:
+	for item_id in shop_buttons:
+		var item = shop_manager.items[item_id]
+		var btn: Button = shop_buttons[item_id]
+		if item["owned"]:
+			btn.text = "%s — ✓ gekauft" % item["name"]
+			btn.disabled = true
+		else:
+			btn.text = "%s — %s — %d ⚡" % [item["name"], item["desc"], item["cost"]]
+			btn.disabled = game_manager.credits < item["cost"]
+
+func _on_shop_button_pressed(item_id: String) -> void:
+	var cost = shop_manager.items[item_id]["cost"]
+	if game_manager.spend_credits(cost) and shop_manager.purchase(item_id):
+		_apply_upgrade_effects()
+		island_map.apply_tribute_multiplier(shop_manager.get_tribute_multiplier() * upgrade_manager.get_tribute_multiplier())
+		_refresh_shop_buttons()
+		_update_ui()
+
+func _on_shop_purchased(_id: String) -> void:
+	pass
+
+# --- Game flow ---
 func _on_credits_changed(_new_amount: int) -> void:
 	_update_ui()
 	_refresh_upgrade_buttons()
+	_refresh_shop_buttons()
+	_refresh_troop_buttons()
 
 func _on_defender_cost_changed(cost: int) -> void:
-	buy_defender_button.text = "🛡 Defender (%d ⚡)" % cost
 	_update_ui()
 
 func _on_wave_started(wave_number: int) -> void:
@@ -138,7 +222,7 @@ func _on_enemy_spawned(enemy: Enemy) -> void:
 	enemy.reached_wall.connect(_on_enemy_reached_wall)
 
 func _on_enemy_died(enemy: Enemy) -> void:
-	game_manager.add_credits(enemy.credit_reward)
+	game_manager.add_credits(enemy.credit_reward * shop_manager.get_kill_reward_multiplier())
 	_check_wave_cleared()
 
 func _on_enemy_reached_wall(enemy: Enemy) -> void:
@@ -161,31 +245,22 @@ func _on_game_over() -> void:
 	game_over_label.visible = true
 	game_over_label.text = "💀 THE SPIRE HAS FALLEN\nWave %d | Islands: %d\n\nRefresh to retry" % [game_manager.current_wave, island_map.get_conquered_count()]
 	start_wave_button.disabled = true
-	buy_defender_button.disabled = true
 
 func _on_start_wave_pressed() -> void:
 	game_manager.start_next_wave()
-
-func _on_buy_defender_pressed() -> void:
-	if game_manager.buy_defender():
-		_place_defender()
 
 func _place_defender() -> void:
 	var slot = wall.get_free_slot()
 	if slot == -1:
 		game_manager.add_credits(game_manager.defender_cost)
 		return
+	var stats = TroopTypes.get_stats(selected_troop, upgrade_manager.get_damage_bonus() + prestige_manager.get_essence_bonus_damage(), upgrade_manager.get_cooldown_multiplier() * shop_manager.get_cooldown_multiplier())
 	var defender: Defender = defender_scene.instantiate()
-	var dmg = 10 + game_manager.current_wave * 2 + upgrade_manager.get_damage_bonus() + prestige_manager.get_essence_bonus_damage()
-	var cd = 1.0 * upgrade_manager.get_cooldown_multiplier()
-	defender.setup(dmg, 250.0, cd)
+	defender.setup(int(stats["dmg"] * shop_manager.get_damage_multiplier()), stats["range"], stats["cd"], stats["color"], selected_troop)
 	wall.place_defender(slot, defender)
-
-func _on_save_pressed() -> void:
-	_do_save()
-
-func _on_load_pressed() -> void:
-	_do_load()
+	game_manager.spend_credits(game_manager.defender_cost)
+	game_manager.defender_cost += 10
+	game_manager.defender_cost_changed.emit(game_manager.defender_cost)
 
 func _on_prestige_pressed() -> void:
 	if not prestige_manager.can_prestige(game_manager.current_wave):
@@ -210,7 +285,7 @@ func _reset_run() -> void:
 		if wall.slots[i] != null:
 			wall.slots[i].queue_free()
 			wall.slots[i] = null
-	wall.restore(wall.base_max_hp, wall.base_max_hp)
+	wall.restore(wall.base_max_hp, wall.base_max_hp + shop_manager.get_wall_hp_bonus())
 	for island in island_map.islands:
 		island.is_conquered = false
 		island.is_being_conquered = false
@@ -219,6 +294,12 @@ func _reset_run() -> void:
 	island_map._update_tribute()
 	game_over_label.visible = false
 	start_wave_button.disabled = false
+
+func _on_save_pressed() -> void:
+	_do_save()
+
+func _on_load_pressed() -> void:
+	_do_load()
 
 func _do_save() -> void:
 	save_manager.save_game(game_manager, upgrade_manager, island_map, wall, prestige_manager)
@@ -232,10 +313,12 @@ func _do_load() -> void:
 	if data.has("prestige"):
 		prestige_manager.load_data(data["prestige"])
 	essence_label.text = "🔥 Essence: %d" % prestige_manager.essence
-	wall.restore(data.get("wall_hp", 200), wall.base_max_hp + upgrade_manager.get_wall_hp_bonus())
-	wall.apply_upgrades(upgrade_manager.get_extra_slots(), upgrade_manager.get_wall_hp_bonus())
-	island_map.load_island_data(data.get("islands", []), upgrade_manager.get_tribute_multiplier())
+	wall.restore(data.get("wall_hp", 200), wall.base_max_hp + upgrade_manager.get_wall_hp_bonus() + shop_manager.get_wall_hp_bonus())
+	wall.apply_upgrades(upgrade_manager.get_extra_slots(), upgrade_manager.get_wall_hp_bonus() + shop_manager.get_wall_hp_bonus())
+	island_map.load_island_data(data.get("islands", []), shop_manager.get_tribute_multiplier() * upgrade_manager.get_tribute_multiplier())
 	_refresh_upgrade_buttons()
+	_refresh_shop_buttons()
+	_refresh_troop_buttons()
 	_update_ui()
 
 func _try_auto_load() -> void:
@@ -246,7 +329,7 @@ func _update_ui() -> void:
 	credits_label.text = "⚡ %d (+%.0f/s)" % [int(game_manager.credits), game_manager.credits_per_second]
 	wave_label.text = "🌊 Wave: %d" % game_manager.current_wave
 	essence_label.text = "🔥 Essence: %d" % prestige_manager.essence
-	prestige_button.disabled = not prestige_manager.can_prestige(game_manager.current_wave)
-	prestige_button.text = "🔥 Systemumsturz (+%d)" % prestige_manager.calculate_essence_gain(game_manager.current_wave, island_map.get_conquered_count()) if prestige_manager.can_prestige(game_manager.current_wave) else "🔥 Systemumsturz (Wave 5+)"
-	buy_defender_button.disabled = game_manager.credits < game_manager.defender_cost or current_view != "defense"
+	var can_prestige = prestige_manager.can_prestige(game_manager.current_wave)
+	prestige_button.disabled = not can_prestige
+	prestige_button.text = "🔥 Systemumsturz (+%d)" % prestige_manager.calculate_essence_gain(game_manager.current_wave, island_map.get_conquered_count()) if can_prestige else "🔥 Systemumsturz (Wave 5+)"
 	load_button.disabled = not save_manager.has_save()
