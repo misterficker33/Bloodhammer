@@ -38,6 +38,7 @@ func find_target() -> Enemy:
 
 func attack(target: Enemy) -> void:
 	target.take_damage(attack_damage)
+	VFX.spawn_explosion(global_position + Vector2(10, -12), Color(0.3, 0.8, 1.0, 1), get_tree().current_scene)
 	_flash()
 
 func _flash() -> void:
