@@ -62,3 +62,15 @@ func get_conquered_count() -> int:
 		if island.is_conquered:
 			count += 1
 	return count
+
+func load_island_data(data: Array, tribute_multiplier: float) -> void:
+	for entry in data:
+		for island in islands:
+			if island.island_name == entry.get("name", ""):
+				if entry.get("conquered", false):
+					island.is_conquered = true
+					island._update_visuals()
+	_update_tribute()
+
+func apply_tribute_multiplier(mult: float) -> void:
+	_update_tribute()

@@ -1,8 +1,10 @@
 extends Control
 
 @onready var game_manager: GameManager = $GameManager
+@onready var upgrade_manager: UpgradeManager = $UpgradeManager
+@onready var save_manager: SaveManager = $SaveManager
 @onready var wave_spawner: WaveSpawner = $WaveSpawner
-@onready var wall: Wall = $GameArea/Wall
+@onready var wall: Wall = $DefenseView/GameArea/Wall
 @onready var island_map: IslandMap = $IslandMap
 @onready var credits_label: Label = $UI/TopBar/CreditsLabel
 @onready var wave_label: Label = $UI/TopBar/WaveLabel
@@ -11,12 +13,19 @@ extends Control
 @onready var buy_defender_button: Button = $UI/BottomBar/BuyDefenderButton
 @onready var defense_tab: Button = $UI/TopBar/DefenseTab
 @onready var map_tab: Button = $UI/TopBar/MapTab
+@onready var upgrades_tab: Button = $UI/TopBar/UpgradesTab
+@onready var save_button: Button = $UI/TopBar/SaveButton
+@onready var load_button: Button = $UI/TopBar/LoadButton
 @onready var game_over_label: Label = $UI/GameOverLabel
 @onready var defense_view: Control = $DefenseView
 @onready var map_view: Control = $IslandMap
+@onready var upgrades_view: Control = $UpgradesView
+@onready var upgrades_container: VBoxContainer = $UpgradesView/ScrollContainer/UpgradesContainer
 
 var defender_scene: PackedScene
 var current_view: String = "defense"
+var upgrade_buttons: Dictionary = {}
+var auto_save_timer: float = 0.0
 
 func _ready() -> void:
 	defender_scene = preload("res://scenes/defender.tscn")
@@ -28,27 +37,85 @@ func _ready() -> void:
 	wave_spawner.enemy_spawned.connect(_on_enemy_spawned)
 	wall.hp_changed.connect(_on_wall_hp_changed)
 	wall.wall_destroyed.connect(_on_wall_destroyed)
+	upgrade_manager.upgrade_purchased.connect(_on_upgrade_purchased)
 	start_wave_button.pressed.connect(_on_start_wave_pressed)
 	buy_defender_button.pressed.connect(_on_buy_defender_pressed)
 	defense_tab.pressed.connect(func(): _switch_view("defense"))
 	map_tab.pressed.connect(func(): _switch_view("map"))
+	upgrades_tab.pressed.connect(func(): _switch_view("upgrades"))
+	save_button.pressed.connect(_on_save_pressed)
+	load_button.pressed.connect(_on_load_pressed)
 	island_map.setup(game_manager)
+	_build_upgrade_buttons()
 	game_over_label.visible = false
 	_switch_view("defense")
+	_try_auto_load()
 	_update_ui()
+
+func _process(delta: float) -> void:
+	auto_save_timer += delta
+	if auto_save_timer >= 30.0:
+		auto_save_timer = 0.0
+		_do_save()
 
 func _switch_view(view: String) -> void:
 	current_view = view
 	defense_view.visible = view == "defense"
 	map_view.visible = view == "map"
+	upgrades_view.visible = view == "upgrades"
 	defense_tab.disabled = view == "defense"
 	map_tab.disabled = view == "map"
+	upgrades_tab.disabled = view == "upgrades"
+	_update_ui()
+
+func _build_upgrade_buttons() -> void:
+	for child in upgrades_container.get_children():
+		child.queue_free()
+	upgrade_buttons.clear()
+	for upgrade_id in upgrade_manager.upgrades:
+		var u = upgrade_manager.upgrades[upgrade_id]
+		var btn = Button.new()
+		btn.custom_minimum_size = Vector2(400, 50)
+		btn.pressed.connect(func(): _on_upgrade_button_pressed(upgrade_id))
+		upgrades_container.add_child(btn)
+		upgrade_buttons[upgrade_id] = btn
+	_refresh_upgrade_buttons()
+
+func _refresh_upgrade_buttons() -> void:
+	for upgrade_id in upgrade_buttons:
+		var u = upgrade_manager.upgrades[upgrade_id]
+		var btn: Button = upgrade_buttons[upgrade_id]
+		if u["level"] >= u["max_level"]:
+			btn.text = "%s Lv.%d/%d — MAX" % [u["name"], u["level"], u["max_level"]]
+			btn.disabled = true
+		else:
+			var cost = upgrade_manager.get_cost(upgrade_id)
+			btn.text = "%s Lv.%d/%d — %s — %d ⚡" % [u["name"], u["level"], u["max_level"], u["desc"], cost]
+			btn.disabled = game_manager.credits < cost
+
+func _on_upgrade_button_pressed(upgrade_id: String) -> void:
+	var cost = upgrade_manager.get_cost(upgrade_id)
+	if game_manager.spend_credits(cost) and upgrade_manager.purchase(upgrade_id):
+		_apply_upgrade_effects(upgrade_id)
+		_refresh_upgrade_buttons()
+		_update_ui()
+
+func _apply_upgrade_effects(upgrade_id: String) -> void:
+	match upgrade_id:
+		"wall_hp":
+			wall.apply_upgrades(upgrade_manager.get_extra_slots(), upgrade_manager.get_wall_hp_bonus())
+		"extra_slot":
+			wall.apply_upgrades(upgrade_manager.get_extra_slots(), upgrade_manager.get_wall_hp_bonus())
+
+func _on_upgrade_purchased(_id: String, _level: int) -> void:
+	pass
 
 func _on_credits_changed(_new_amount: int) -> void:
 	_update_ui()
+	_refresh_upgrade_buttons()
 
 func _on_defender_cost_changed(cost: int) -> void:
-	buy_defender_button.text = "🛡 Buy Defender (%d ⚡)" % cost
+	buy_defender_button.text = "🛡 Defender (%d ⚡)" % cost
 	_update_ui()
 
 func _on_wave_started(wave_number: int) -> void:
@@ -86,7 +153,7 @@ func _on_wall_destroyed() -> void:
 
 func _on_game_over() -> void:
 	game_over_label.visible = true
-	game_over_label.text = "💀 THE SPIRE HAS FALLEN\nWave %d | Islands liberated: %d\n\nRefresh to try again" % [game_manager.current_wave, island_map.get_conquered_count()]
+	game_over_label.text = "💀 THE SPIRE HAS FALLEN\nWave %d | Islands: %d\n\nRefresh to retry" % [game_manager.current_wave, island_map.get_conquered_count()]
 	start_wave_button.disabled = true
 	buy_defender_button.disabled = true
 
@@ -103,11 +170,38 @@ func _place_defender() -> void:
 		game_manager.add_credits(game_manager.defender_cost)
 		return
 	var defender: Defender = defender_scene.instantiate()
-	var wave_bonus = game_manager.current_wave
-	defender.setup(10 + wave_bonus * 2, 250.0, 1.0)
+	var dmg = 10 + game_manager.current_wave * 2 + upgrade_manager.get_damage_bonus()
+	var cd = 1.0 * upgrade_manager.get_cooldown_multiplier()
+	defender.setup(dmg, 250.0, cd)
 	wall.place_defender(slot, defender)
 
+func _on_save_pressed() -> void:
+	_do_save()
+
+func _on_load_pressed() -> void:
+	_do_load()
+
+func _do_save() -> void:
+	save_manager.save_game(game_manager, upgrade_manager, island_map, wall)
+
+func _do_load() -> void:
+	var data = save_manager.load_game()
+	if data.is_empty():
+		return
+	game_manager.apply_loaded_state(data)
+	upgrade_manager.load_data(data.get("upgrades", {}))
+	wall.restore(data.get("wall_hp", 200), wall.base_max_hp + upgrade_manager.get_wall_hp_bonus())
+	wall.apply_upgrades(upgrade_manager.get_extra_slots(), upgrade_manager.get_wall_hp_bonus())
+	island_map.load_island_data(data.get("islands", []), upgrade_manager.get_tribute_multiplier())
+	_refresh_upgrade_buttons()
+	_update_ui()
+
+func _try_auto_load() -> void:
+	if save_manager.has_save():
+		_do_load()
+
 func _update_ui() -> void:
-	credits_label.text = "⚡ Credits: %d (+%d/s)" % [game_manager.credits, int(game_manager.credits_per_second)]
+	credits_label.text = "⚡ %d (+%.0f/s)" % [int(game_manager.credits), game_manager.credits_per_second]
 	wave_label.text = "🌊 Wave: %d" % game_manager.current_wave
-	buy_defender_button.disabled = game_manager.credits < game_manager.defender_cost or not defense_view.visible
+	buy_defender_button.disabled = game_manager.credits < game_manager.defender_cost or current_view != "defense"
+	load_button.disabled = not save_manager.has_save()
