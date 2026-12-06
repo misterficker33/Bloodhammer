@@ -44,6 +44,7 @@ func _ready() -> void:
 	defender_scene = preload("res://scenes/defender.tscn")
 	VFX.setup_glow(self)
 	VFX.setup_camera(self)
+	_build_battlefield()
 	game_manager.credits_changed.connect(_on_credits_changed)
 	game_manager.wave_started.connect(_on_wave_started)
 	game_manager.wave_cleared.connect(_on_wave_cleared)
@@ -95,6 +96,55 @@ func _switch_view(view: String) -> void:
 func _on_home_pressed() -> void:
 	_do_save()
 	get_tree().change_scene_to_file("res://scenes/home.tscn")
+
+func _build_battlefield() -> void:
+	var stars = $DefenseView/Battlefield/Stars
+	for i in range(40):
+		var s = ColorRect.new()
+		s.color = Color(1, 1, 1, randf_range(0.2, 0.8))
+		s.offset_left = randf_range(0, 1280)
+		s.offset_top = randf_range(0, 460)
+		s.offset_right = s.offset_left + randf_range(1, 2.5)
+		s.offset_bottom = s.offset_top + randf_range(1, 2.5)
+		stars.add_child(s)
+	var skyline = $DefenseView/Battlefield/Skyline
+	var x = 0.0
+	while x < 1280:
+		var w = randf_range(40, 110)
+		var h = randf_range(60, 220)
+		var b = ColorRect.new()
+		b.color = Color(0.04, 0.05, 0.1, 1)
+		b.offset_left = x
+		b.offset_top = 480 - h
+		b.offset_right = x + w
+		b.offset_bottom = 480
+		skyline.add_child(b)
+		for wnd in range(int(w / 18)):
+			var win = ColorRect.new()
+			win.color = Color(1, 0.2, 0.25, randf_range(0.3, 0.9)) if randf() > 0.5 else Color(0.2, 0.8, 1.0, randf_range(0.2, 0.7))
+			win.offset_left = x + 6 + wnd * 18
+			win.offset_top = 480 - h + randf_range(10, h - 20)
+			win.offset_right = win.offset_left + 6
+			win.offset_bottom = win.offset_top + 8
+			skyline.add_child(win)
+		x += w + randf_range(4, 20)
+	var grid = $DefenseView/Battlefield/Grid
+	for i in range(9):
+		var hl = ColorRect.new()
+		hl.color = Color(1, 0.1, 0.2, 0.25)
+		hl.offset_left = 0
+		hl.offset_top = 490 + i * i * 3.2 + i * 18
+		hl.offset_right = 1280
+		hl.offset_bottom = hl.offset_top + 1.5
+		grid.add_child(hl)
+	for i in range(17):
+		var vl = ColorRect.new()
+		vl.color = Color(1, 0.1, 0.2, 0.18)
+		vl.offset_left = 640 + (i - 8) * (60 + abs(i - 8) * 12)
+		vl.offset_top = 490
+		vl.offset_right = vl.offset_left + 1.5
+		vl.offset_bottom = 720
+		grid.add_child(vl)
 
 # --- Troop types ---
 func _build_troop_buttons() -> void:

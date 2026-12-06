@@ -12,15 +12,46 @@ var hp: int = 0
 var slots: Array = []
 var base_slot_count: int = 5
 
-@onready var sprite: ColorRect = $Sprite
 @onready var hp_bar: ProgressBar = $HPBar
+@onready var castle_body: Node2D = $CastleBody
+@onready var neon_edge: Line2D = $CastleBody/NeonEdge
+@onready var neon_top: Line2D = $CastleBody/NeonTop
+@onready var battlements: Node2D = $CastleBody/Battlements
+@onready var brick_lines: Node2D = $CastleBody/BrickLines
 
 func _ready() -> void:
 	max_hp = base_max_hp
 	hp = max_hp
 	slots.resize(base_slot_count)
 	slots.fill(null)
+	_build_castle_visuals()
 	_update_visuals()
+
+func _build_castle_visuals() -> void:
+	for i in range(6):
+		var merlon = ColorRect.new()
+		merlon.color = Color(0.22, 0.2, 0.26, 1)
+		merlon.offset_left = -42.0 + i * 9.0
+		merlon.offset_top = -356.0
+		merlon.offset_right = merlon.offset_left + 5.0
+		merlon.offset_bottom = -340.0
+		battlements.add_child(merlon)
+	for row in range(8):
+		var line = ColorRect.new()
+		line.color = Color(0.1, 0.09, 0.12, 0.8)
+		line.offset_left = -42.0
+		line.offset_top = -330.0 + row * 38.0
+		line.offset_right = 12.0
+		line.offset_bottom = line.offset_top + 2.0
+		brick_lines.add_child(line)
+	neon_edge.clear_points()
+	neon_edge.add_point(Vector2(-42, 0))
+	neon_edge.add_point(Vector2(-42, -356))
+	neon_edge.add_point(Vector2(12, -356))
+	neon_edge.add_point(Vector2(12, 0))
+	neon_top.clear_points()
+	neon_top.add_point(Vector2(-42, -356))
+	neon_top.add_point(Vector2(12, -356))
 
 func apply_upgrades(extra_slots: int, hp_bonus: int) -> void:
 	max_hp = base_max_hp + hp_bonus
@@ -73,5 +104,7 @@ func _update_visuals() -> void:
 		hp_bar.max_value = max_hp
 		hp_bar.value = hp
 	var ratio = float(hp) / float(max_hp) if max_hp > 0 else 0.0
-	if sprite:
-		sprite.color = Color(0.6 * ratio + 0.2, 0.2, 0.2, 1)
+	if castle_body:
+		var body = castle_body.get_node("MainBody") as ColorRect
+		if body:
+			body.color = Color(0.16 * ratio + 0.05, 0.1, 0.14, 1)

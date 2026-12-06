@@ -54,6 +54,38 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
+[node name="Battlefield" type="Node2D" parent="DefenseView"]
+
+[node name="Sky" type="ColorRect" parent="DefenseView/Battlefield"]
+offset_right = 1280.0
+offset_bottom = 480.0
+color = Color(0.02, 0.03, 0.08, 1)
+
+[node name="Stars" type="Node2D" parent="DefenseView/Battlefield"]
+
+[node name="Moon" type="ColorRect" parent="DefenseView/Battlefield"]
+offset_left = 1050.0
+offset_top = 60.0
+offset_right = 1110.0
+offset_bottom = 120.0
+color = Color(0.9, 0.2, 0.2, 0.8)
+
+[node name="Skyline" type="Node2D" parent="DefenseView/Battlefield"]
+
+[node name="HorizonGlow" type="ColorRect" parent="DefenseView/Battlefield"]
+offset_top = 470.0
+offset_right = 1280.0
+offset_bottom = 490.0
+color = Color(1, 0.1, 0.2, 0.35)
+
+[node name="Ground" type="ColorRect" parent="DefenseView/Battlefield"]
+offset_top = 490.0
+offset_right = 1280.0
+offset_bottom = 720.0
+color = Color(0.05, 0.05, 0.09, 1)
+
+[node name="Grid" type="Node2D" parent="DefenseView/Battlefield"]
+
 [node name="GameArea" type="Node2D" parent="DefenseView"]
 
 [node name="Wall" parent="DefenseView/GameArea" instance=ExtResource("8_wall")]
