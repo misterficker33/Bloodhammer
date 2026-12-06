@@ -32,9 +32,25 @@ func find_target() -> Enemy:
 			closest_dist = dist
 	return closest
 
+var ability: String = "none"
+
 func attack(target: Enemy) -> void:
-	target.take_damage(attack_damage)
-	VFX.spawn_explosion(global_position + Vector2(10, -12), Color(0.3, 0.8, 1.0, 1), get_tree().current_scene)
+	match ability:
+		"aoe":
+			for enemy in get_tree().get_nodes_in_group("enemies"):
+				if not enemy.is_dead and global_position.distance_to(enemy.global_position) < 80.0:
+					enemy.take_damage(attack_damage)
+				VFX.spawn_explosion(enemy.global_position, Color(1.0, 0.5, 0.1, 1), get_tree().current_scene)
+		"slow":
+			target.take_damage(attack_damage)
+			target.apply_slow(1.5)
+		"burn":
+			target.take_damage(attack_damage)
+			target.apply_burn(int(attack_damage * 0.5) + 3, 2.0)
+		_:
+			target.take_damage(attack_damage)
+	if ability != "aoe":
+		VFX.spawn_explosion(global_position + Vector2(10, -12), Color(0.3, 0.8, 1.0, 1), get_tree().current_scene)
 	_flash()
 
 func _flash() -> void:
@@ -50,5 +66,6 @@ func setup(dmg: int, rng: float, cd: float, color: Color = Color(0.2, 0.6, 1.0),
 	attack_range = rng
 	attack_cooldown = cd
 	troop_type = t_type
+	ability = TroopTypes.get_ability(t_type)
 	if sprite:
 		sprite.color = color

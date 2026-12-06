@@ -29,6 +29,8 @@ extends Control
 @onready var upgrades_container: VBoxContainer = $UpgradesView/ScrollContainer/UpgradesContainer
 @onready var shop_container: VBoxContainer = $ShopView/ScrollContainer/ShopContainer
 @onready var troop_container: HBoxContainer = $DefenseView/TroopPanel/TroopContainer
+@onready var level_up_button: Button = $DefenseView/TroopPanel/LevelUpButton
+@onready var place_button: Button = $DefenseView/TroopPanel/PlaceButton
 
 var defender_scene: PackedScene
 var current_view: String = "defense"
@@ -53,6 +55,8 @@ func _ready() -> void:
 	upgrade_manager.upgrade_purchased.connect(_on_upgrade_purchased)
 	shop_manager.item_purchased.connect(_on_shop_purchased)
 	start_wave_button.pressed.connect(_on_start_wave_pressed)
+	level_up_button.pressed.connect(_on_level_up_pressed)
+	place_button.pressed.connect(_on_place_pressed)
 	defense_tab.pressed.connect(func(): _switch_view("defense"))
 	map_tab.pressed.connect(func(): _switch_view("map"))
 	upgrades_tab.pressed.connect(func(): _switch_view("upgrades"))
@@ -115,6 +119,10 @@ func _refresh_troop_buttons() -> void:
 		else:
 			btn.text = "🔒 %s (%d ⚡)" % [info["name"], info["unlock_cost"]]
 			btn.disabled = game_manager.credits < info["unlock_cost"]
+	level_up_button.text = "⬆ %s auf Lv.%d (%d ⚡)" % [TroopTypes.types[selected_troop]["name"], TroopTypes.levels[selected_troop] + 1, TroopTypes.level_up_cost(selected_troop)]
+	level_up_button.disabled = game_manager.credits < TroopTypes.level_up_cost(selected_troop)
+	place_button.text = "➕ Auf Wall platzieren (%d ⚡)" % game_manager.defender_cost
+	place_button.disabled = game_manager.credits < game_manager.defender_cost or wall.get_free_slot() == -1
 
 func _on_troop_selected(t: String) -> void:
 	if not TroopTypes.is_unlocked(t):
@@ -124,6 +132,16 @@ func _on_troop_selected(t: String) -> void:
 		selected_troop = t
 	_refresh_troop_buttons()
 	_update_ui()
+
+func _on_level_up_pressed() -> void:
+	var cost = TroopTypes.level_up_cost(selected_troop)
+	if game_manager.spend_credits(cost):
+		TroopTypes.level_up(selected_troop)
+	_refresh_troop_buttons()
+	_update_ui()
+
+func _on_place_pressed() -> void:
+	_place_defender()
 
 # --- Upgrades ---
 func _build_upgrade_buttons() -> void:

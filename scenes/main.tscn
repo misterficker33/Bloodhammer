@@ -71,8 +71,17 @@ grow_vertical = 0
 
 [node name="TroopContainer" type="HBoxContainer" parent="DefenseView/TroopPanel"]
 layout_mode = 2
-alignment = 1
 theme_override_constants/separation = 10
+
+[node name="LevelUpButton" type="Button" parent="DefenseView/TroopPanel"]
+layout_mode = 2
+text = "⬆ Level Up"
+theme_override_font_sizes/font_size = 16
+
+[node name="PlaceButton" type="Button" parent="DefenseView/TroopPanel"]
+layout_mode = 2
+text = "➕ Platzieren"
+theme_override_font_sizes/font_size = 16
 
 [node name="IslandMap" parent="." instance=ExtResource("9_map")]
 visible = false

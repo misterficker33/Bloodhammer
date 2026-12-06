@@ -12,6 +12,9 @@ signal reached_wall(enemy: Enemy)
 
 var hp: int = 0
 var is_dead: bool = false
+var slow_timer: float = 0.0
+var burn_timer: float = 0.0
+var burn_dps: int = 0
 
 @onready var hp_bar: ProgressBar = $HPBar
 @onready var sprite: ColorRect = $Sprite
@@ -31,7 +34,17 @@ func setup(enemy_max_hp: int, enemy_speed: float, enemy_damage: int, reward: int
 func _physics_process(delta: float) -> void:
 	if is_dead:
 		return
-	velocity.x = -speed
+	var current_speed = speed
+	if slow_timer > 0.0:
+		slow_timer -= delta
+		current_speed *= 0.5
+	if burn_timer > 0.0:
+		burn_timer -= delta
+		hp -= burn_dps * delta
+		if hp <= 0:
+			die()
+			return
+	velocity.x = -current_speed
 	move_and_slide()
 
 func take_damage(amount: int) -> void:
@@ -41,6 +54,13 @@ func take_damage(amount: int) -> void:
 	_update_hp_bar()
 	if hp <= 0:
 		die()
+
+func apply_slow(duration: float) -> void:
+	slow_timer = max(slow_timer, duration)
+
+func apply_burn(dps: int, duration: float) -> void:
+	burn_dps = max(burn_dps, dps)
+	burn_timer = max(burn_timer, duration)
 
 func die() -> void:
 	if is_dead:
