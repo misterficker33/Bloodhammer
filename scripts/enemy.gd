@@ -17,11 +17,24 @@ var burn_timer: float = 0.0
 var burn_dps: int = 0
 
 @onready var hp_bar: ProgressBar = $HPBar
-@onready var sprite: ColorRect = $Sprite
+@onready var body: Polygon2D = $Body
+@onready var visor: ColorRect = $Visor
 
 func _ready() -> void:
 	hp = max_hp
 	_update_hp_bar()
+
+func setup_visual(tier: int) -> void:
+	# Elite enemies (every 5th wave boss-ish) get bigger + different color
+	var colors = [Color(0.75, 0.1, 0.12, 1), Color(0.6, 0.1, 0.5, 1), Color(0.9, 0.4, 0.05, 1), Color(0.1, 0.6, 0.7, 1), Color(0.9, 0.1, 0.1, 1)]
+	if tier >= 5:
+		body.color = Color(0.95, 0.15, 0.05, 1)
+		body.scale = Vector2(1.6, 1.6)
+		visor.color = Color(1, 0.1, 0.1, 1)
+	else:
+		body.color = colors[tier % colors.size()]
+		if tier >= 3:
+			body.scale = Vector2(1.25, 1.25)
 
 func setup(enemy_max_hp: int, enemy_speed: float, enemy_damage: int, reward: int) -> void:
 	max_hp = enemy_max_hp

@@ -41,6 +41,7 @@ func spawn_enemy() -> void:
 	var dmg = 5 + current_wave * 2
 	var reward = 5 + current_wave
 	enemy.setup(hp, speed, dmg, reward)
+	enemy.setup_visual(current_wave)
 	enemy.add_to_group("enemies")
 	get_tree().current_scene.add_child(enemy)
 	enemy.global_position = Vector2(spawn_x, randf_range(spawn_y_min, spawn_y_max))

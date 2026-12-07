@@ -9,7 +9,14 @@ class_name Defender
 var cooldown_timer: float = 0.0
 var troop_type: String = "rifle"
 
-@onready var sprite: ColorRect = $Sprite
+@onready var head: ColorRect = $Head
+@onready var icon: Label = $Icon
+
+const TROOP_ICONS: Dictionary = {
+	"rifle": "🔫", "partisan": "🧨", "laser": "⚡", "drone": "🛸",
+	"sniper": "🎯", "flame": "🔥", "demo": "💣", "hacker": "👁",
+	"dog": "🐕", "rocket": "☢",
+}
 
 func _process(delta: float) -> void:
 	cooldown_timer -= delta
@@ -51,15 +58,27 @@ func attack(target: Enemy) -> void:
 			target.take_damage(attack_damage)
 	if ability != "aoe":
 		VFX.spawn_explosion(global_position + Vector2(10, -12), Color(0.3, 0.8, 1.0, 1), get_tree().current_scene)
+		_shoot_beam(target)
 	_flash()
 
+func _shoot_beam(target: Enemy) -> void:
+	var line = Line2D.new()
+	line.default_color = Color(0.4, 0.9, 1.0, 0.9)
+	line.width = 2.5
+	line.add_point(Vector2(10, -30))
+	line.add_point(target.global_position - global_position + Vector2(10, -30))
+	get_tree().current_scene.add_child(line)
+	var tween = line.create_tween()
+	tween.tween_property(line, "modulate:a", 0.0, 0.15)
+	tween.tween_callback(line.queue_free)
+
 func _flash() -> void:
-	if sprite:
-		var base_color = sprite.color
-		sprite.color = Color(1.0, 1.0, 1.0, 1)
+	if head:
+		var base_color = head.color
+		head.color = Color(1.0, 1.0, 1.0, 1)
 		await get_tree().create_timer(0.08).timeout
-		if sprite:
-			sprite.color = base_color
+		if head:
+			head.color = base_color
 
 func setup(dmg: int, rng: float, cd: float, color: Color = Color(0.2, 0.6, 1.0), t_type: String = "rifle") -> void:
 	attack_damage = dmg
@@ -67,5 +86,7 @@ func setup(dmg: int, rng: float, cd: float, color: Color = Color(0.2, 0.6, 1.0),
 	attack_cooldown = cd
 	troop_type = t_type
 	ability = TroopTypes.get_ability(t_type)
-	if sprite:
-		sprite.color = color
+	if head:
+		head.color = color
+	if icon:
+		icon.text = TROOP_ICONS.get(t_type, "🔫")
