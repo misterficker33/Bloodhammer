@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3 uid="uid://bloodhammer_main"]
+[gd_scene load_steps=8 format=3 uid="uid://bloodhammer_main"]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://scripts/game_manager.gd" id="2_gm"]
@@ -6,8 +6,9 @@
 [ext_resource type="Script" path="res://scripts/upgrade_manager.gd" id="4_um"]
 [ext_resource type="Script" path="res://scripts/save_manager.gd" id="5_sm"]
 [ext_resource type="Script" path="res://scripts/prestige_manager.gd" id="6_pm"]
-[ext_resource type="PackedScene" path="res://scenes/wall.tscn" id="7_wall"]
-[ext_resource type="PackedScene" path="res://scenes/map.tscn" id="8_map"]
+[ext_resource type="Script" path="res://scripts/shop_manager.gd" id="7_shop"]
+[ext_resource type="PackedScene" path="res://scenes/wall.tscn" id="8_wall"]
+[ext_resource type="PackedScene" path="res://scenes/map.tscn" id="9_map"]
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -30,6 +31,9 @@ script = ExtResource("5_sm")
 [node name="PrestigeManager" type="Node" parent="."]
 script = ExtResource("6_pm")
 
+[node name="ShopManager" type="Node" parent="."]
+script = ExtResource("7_shop")
+
 [node name="WaveSpawner" type="Node" parent="."]
 script = ExtResource("3_ws")
 
@@ -50,12 +54,68 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
+[node name="Battlefield" type="Node2D" parent="DefenseView"]
+
+[node name="Sky" type="ColorRect" parent="DefenseView/Battlefield"]
+offset_right = 1280.0
+offset_bottom = 480.0
+color = Color(0.02, 0.03, 0.08, 1)
+
+[node name="Stars" type="Node2D" parent="DefenseView/Battlefield"]
+
+[node name="Moon" type="ColorRect" parent="DefenseView/Battlefield"]
+offset_left = 1050.0
+offset_top = 60.0
+offset_right = 1110.0
+offset_bottom = 120.0
+color = Color(0.9, 0.2, 0.2, 0.8)
+
+[node name="Skyline" type="Node2D" parent="DefenseView/Battlefield"]
+
+[node name="HorizonGlow" type="ColorRect" parent="DefenseView/Battlefield"]
+offset_top = 470.0
+offset_right = 1280.0
+offset_bottom = 490.0
+color = Color(1, 0.1, 0.2, 0.35)
+
+[node name="Ground" type="ColorRect" parent="DefenseView/Battlefield"]
+offset_top = 490.0
+offset_right = 1280.0
+offset_bottom = 720.0
+color = Color(0.05, 0.05, 0.09, 1)
+
+[node name="Grid" type="Node2D" parent="DefenseView/Battlefield"]
+
 [node name="GameArea" type="Node2D" parent="DefenseView"]
 
-[node name="Wall" parent="DefenseView/GameArea" instance=ExtResource("7_wall")]
+[node name="Wall" parent="DefenseView/GameArea" instance=ExtResource("8_wall")]
 position = Vector2(80, 360)
 
-[node name="IslandMap" parent="." instance=ExtResource("8_map")]
+[node name="TroopPanel" type="PanelContainer" parent="DefenseView"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -70.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="TroopContainer" type="HBoxContainer" parent="DefenseView/TroopPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="LevelUpButton" type="Button" parent="DefenseView/TroopPanel"]
+layout_mode = 2
+text = "⬆ Level Up"
+theme_override_font_sizes/font_size = 16
+
+[node name="PlaceButton" type="Button" parent="DefenseView/TroopPanel"]
+layout_mode = 2
+text = "➕ Platzieren"
+theme_override_font_sizes/font_size = 16
+
+[node name="IslandMap" parent="." instance=ExtResource("9_map")]
 visible = false
 
 [node name="UpgradesView" type="Control" parent="."]
@@ -95,6 +155,43 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 10
 
+[node name="ShopView" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Title" type="Label" parent="ShopView"]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -200.0
+offset_top = 10.0
+offset_right = 200.0
+offset_bottom = 50.0
+grow_horizontal = 2
+text = "🛒 Ausrüstungs-Shop"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 28
+
+[node name="ScrollContainer" type="ScrollContainer" parent="ShopView"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 60.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ShopContainer" type="VBoxContainer" parent="ShopView/ScrollContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
 [node name="UI" type="CanvasLayer" parent="."]
 
 [node name="TopBar" type="HBoxContainer" parent="UI"]
@@ -103,21 +200,31 @@ anchors_preset = 10
 anchor_right = 1.0
 offset_bottom = 50.0
 grow_horizontal = 2
-theme_override_constants/separation = 15
+theme_override_constants/separation = 12
+
+[node name="HomeButton" type="Button" parent="UI/TopBar"]
+layout_mode = 2
+text = "🏠 Home"
+theme_override_font_sizes/font_size = 16
 
 [node name="DefenseTab" type="Button" parent="UI/TopBar"]
 layout_mode = 2
-text = "🛡 Defense"
+text = "🧱 Cyber-Wall"
 theme_override_font_sizes/font_size = 16
 
 [node name="MapTab" type="Button" parent="UI/TopBar"]
 layout_mode = 2
-text = "🗺 Map"
+text = "🗺 Inseln"
 theme_override_font_sizes/font_size = 16
 
 [node name="UpgradesTab" type="Button" parent="UI/TopBar"]
 layout_mode = 2
 text = "🔧 Upgrades"
+theme_override_font_sizes/font_size = 16
+
+[node name="ShopTab" type="Button" parent="UI/TopBar"]
+layout_mode = 2
+text = "🛒 Shop"
 theme_override_font_sizes/font_size = 16
 
 [node name="CreditsLabel" type="Label" parent="UI/TopBar"]
@@ -138,16 +245,6 @@ text = "🧱 Wall: 200/200"
 theme_override_font_sizes/font_size = 20
 theme_override_colors/font_color = Color(1, 0.4, 0.4, 1)
 
-[node name="SaveButton" type="Button" parent="UI/TopBar"]
-layout_mode = 2
-text = "💾 Save"
-theme_override_font_sizes/font_size = 16
-
-[node name="LoadButton" type="Button" parent="UI/TopBar"]
-layout_mode = 2
-text = "📂 Load"
-theme_override_font_sizes/font_size = 16
-
 [node name="EssenceLabel" type="Label" parent="UI/TopBar"]
 layout_mode = 2
 text = "🔥 Essence: 0"
@@ -159,26 +256,29 @@ layout_mode = 2
 text = "🔥 Systemumsturz (Wave 5+)"
 theme_override_font_sizes/font_size = 16
 
+[node name="SaveButton" type="Button" parent="UI/TopBar"]
+layout_mode = 2
+text = "💾 Save"
+theme_override_font_sizes/font_size = 16
+
+[node name="LoadButton" type="Button" parent="UI/TopBar"]
+layout_mode = 2
+text = "📂 Load"
+theme_override_font_sizes/font_size = 16
+
 [node name="BottomBar" type="HBoxContainer" parent="UI"]
 layout_mode = 1
 anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -60.0
+offset_top = -50.0
 grow_horizontal = 2
 grow_vertical = 0
-alignment = 1
-theme_override_constants/separation = 20
 
 [node name="StartWaveButton" type="Button" parent="UI/BottomBar"]
 layout_mode = 2
 text = "▶ Start Wave"
-theme_override_font_sizes/font_size = 20
-
-[node name="BuyDefenderButton" type="Button" parent="UI/BottomBar"]
-layout_mode = 2
-text = "🛡 Defender (50 ⚡)"
 theme_override_font_sizes/font_size = 20
 
 [node name="GameOverLabel" type="Label" parent="UI"]
