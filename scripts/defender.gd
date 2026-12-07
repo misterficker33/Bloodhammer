@@ -27,7 +27,7 @@ static func era_for_wall_level(wall_level: int) -> Dictionary:
 	elif wall_level >= 200:
 		return {"icon": "🏹", "body": Color(0.4, 0.3, 0.2, 1), "head": Color(1.0, 0.7, 0.4, 1), "label": "Bogenschütze"}
 	else:
-		return {"icon": "🪨", "body": Color(0.45, 0.35, 0.25, 1), "head": Color(0.8, 0.6, 0.4, 1), "label": "Höhlenmensch"}
+		return {"icon": "🏏", "body": Color(0.45, 0.35, 0.25, 1), "head": Color(0.8, 0.6, 0.4, 1), "label": "Höhlenmensch mit Keule"}
 
 func _process(delta: float) -> void:
 	cooldown_timer -= delta
