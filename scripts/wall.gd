@@ -8,8 +8,8 @@ signal level_changed(new_level: int)
 
 @export var base_max_hp: int = 200
 
-const MAX_LEVEL: int = 5
-const LEVEL_HP_BONUS: int = 75
+const MAX_LEVEL: int = 1000
+const LEVEL_HP_BONUS: int = 25
 
 var max_hp: int = 200
 var hp: int = 0
@@ -48,10 +48,14 @@ func _play_upgrade_effect() -> void:
 	tween.tween_property(visuals, "scale", Vector2(1.15, 1.15), 0.15)
 	tween.tween_property(visuals, "scale", Vector2(1.0, 1.0), 0.25)
 
+func _visual_tier() -> int:
+	# 5 visual stages across 1000 levels: every 200 levels a new look
+	return mini(5, 1 + (level - 1) / 200)
+
 func _build_visuals() -> void:
 	for child in visuals.get_children():
 		child.queue_free()
-	match level:
+	match _visual_tier():
 		1: _build_sandbags()
 		2: _build_wood()
 		3: _build_stone()
@@ -145,6 +149,7 @@ func _add_flag() -> void:
 
 func apply_upgrades(extra_slots: int, hp_bonus: int) -> void:
 	max_hp = base_max_hp + (level - 1) * LEVEL_HP_BONUS + hp_bonus
+	hp = min(hp + hp_bonus, max_hp)
 	hp = min(hp, max_hp)
 	var new_count = base_slot_count + extra_slots
 	if new_count > slots.size():

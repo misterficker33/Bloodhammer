@@ -197,7 +197,7 @@ func _on_place_pressed() -> void:
 	_place_defender()
 
 func wall_upgrade_cost() -> int:
-	return 150 * wall.level
+	return 50 + wall.level * 10
 
 func _on_wall_upgrade_pressed() -> void:
 	var cost = wall_upgrade_cost()
@@ -415,5 +415,5 @@ func _update_ui() -> void:
 	prestige_button.disabled = not can_prestige
 	prestige_button.text = "🔥 Systemumsturz (+%d)" % prestige_manager.calculate_essence_gain(game_manager.current_wave, island_map.get_conquered_count()) if can_prestige else "🔥 Systemumsturz (ab Wave %d)" % prestige_manager.prestige_min_wave
 	load_button.disabled = not save_manager.has_save()
-	wall_upgrade_button.text = "🧱 Wall Lv.%d → %d (%d ⚡)" % [wall.level, wall.level + 1, wall_upgrade_cost()] if wall.level < 5 else "🧱 Wall MAX"
-	wall_upgrade_button.disabled = wall.level >= 5 or game_manager.credits < wall_upgrade_cost()
+	wall_upgrade_button.text = "🧱 Wall Lv.%d → %d (%d ⚡)" % [wall.level, wall.level + 1, wall_upgrade_cost()] if wall.level < 1000 else "🧱 Wall MAX"
+	wall_upgrade_button.disabled = wall.level >= 1000 or game_manager.credits < wall_upgrade_cost()
