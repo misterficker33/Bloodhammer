@@ -18,6 +18,17 @@ const TROOP_ICONS: Dictionary = {
 	"dog": "🐕", "rocket": "☢",
 }
 
+# Era visuals by wall level: caveman → medieval → modern → nanobots
+static func era_for_wall_level(wall_level: int) -> Dictionary:
+	if wall_level >= 700:
+		return {"icon": "🤖", "body": Color(0.7, 0.75, 0.85, 1), "head": Color(0.2, 1.0, 0.9, 1), "label": "Nanobot"}
+	elif wall_level >= 400:
+		return {"icon": "🔫", "body": Color(0.25, 0.3, 0.2, 1), "head": Color(0.3, 0.7, 1.0, 1), "label": "Soldat"}
+	elif wall_level >= 200:
+		return {"icon": "🏹", "body": Color(0.4, 0.3, 0.2, 1), "head": Color(1.0, 0.7, 0.4, 1), "label": "Bogenschütze"}
+	else:
+		return {"icon": "🪨", "body": Color(0.45, 0.35, 0.25, 1), "head": Color(0.8, 0.6, 0.4, 1), "label": "Höhlenmensch"}
+
 func _process(delta: float) -> void:
 	cooldown_timer -= delta
 	if cooldown_timer <= 0.0:
@@ -80,13 +91,17 @@ func _flash() -> void:
 		if head:
 			head.color = base_color
 
-func setup(dmg: int, rng: float, cd: float, color: Color = Color(0.2, 0.6, 1.0), t_type: String = "rifle") -> void:
+func setup(dmg: int, rng: float, cd: float, color: Color = Color(0.2, 0.6, 1.0), t_type: String = "rifle", wall_level: int = 1) -> void:
 	attack_damage = dmg
 	attack_range = rng
 	attack_cooldown = cd
 	troop_type = t_type
 	ability = TroopTypes.get_ability(t_type)
+	var era = era_for_wall_level(wall_level)
 	if head:
-		head.color = color
+		head.color = era["head"]
+	var base = get_node_or_null("Base") as Polygon2D
+	if base:
+		base.color = era["body"]
 	if icon:
-		icon.text = TROOP_ICONS.get(t_type, "🔫")
+		icon.text = era["icon"]

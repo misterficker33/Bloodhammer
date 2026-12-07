@@ -204,7 +204,11 @@ func _on_wall_upgrade_pressed() -> void:
 	if game_manager.spend_credits(cost) and wall.upgrade_level():
 		_update_ui()
 
-func _on_wall_level_changed(_new_level: int) -> void:
+func _on_wall_level_changed(new_level: int) -> void:
+	# Re-skin all defenders to match the new era
+	for slot in wall.slots:
+		if slot != null:
+			slot.setup(slot.attack_damage, slot.attack_range, slot.attack_cooldown, Color(1, 1, 1), slot.troop_type, new_level)
 	_update_ui()
 
 # --- Upgrades ---
@@ -338,7 +342,7 @@ func _place_defender() -> void:
 		return
 	var stats = TroopTypes.get_stats(selected_troop, upgrade_manager.get_damage_bonus() + prestige_manager.get_essence_bonus_damage(), upgrade_manager.get_cooldown_multiplier() * shop_manager.get_cooldown_multiplier())
 	var defender: Defender = defender_scene.instantiate()
-	defender.setup(int(stats["dmg"] * shop_manager.get_damage_multiplier()), stats["range"], stats["cd"], stats["color"], selected_troop)
+	defender.setup(int(stats["dmg"] * shop_manager.get_damage_multiplier()), stats["range"], stats["cd"], stats["color"], selected_troop, wall.level)
 	wall.place_defender(slot, defender)
 	game_manager.spend_credits(game_manager.defender_cost)
 	game_manager.defender_cost += 10
