@@ -36,8 +36,17 @@ func upgrade_level() -> bool:
 	hp = max_hp
 	_build_visuals()
 	_update_visuals()
+	_play_upgrade_effect()
 	level_changed.emit(level)
 	return true
+
+func _play_upgrade_effect() -> void:
+	VFX.screen_shake(10.0, 0.4)
+	VFX.spawn_explosion(global_position + Vector2(0, -200), Color(1, 0.85, 0.3, 1), get_tree().current_scene)
+	VFX.spawn_explosion(global_position + Vector2(-20, -100), Color(1, 0.2, 0.2, 1), get_tree().current_scene)
+	var tween = create_tween()
+	tween.tween_property(visuals, "scale", Vector2(1.15, 1.15), 0.15)
+	tween.tween_property(visuals, "scale", Vector2(1.0, 1.0), 0.25)
 
 func _build_visuals() -> void:
 	for child in visuals.get_children():
