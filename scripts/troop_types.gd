@@ -14,6 +14,11 @@ static var types: Dictionary = {
 		"unlock_cost": 0, "base_dmg": 20, "base_cd": 1.6, "range": 140.0,
 		"color": Color(1.0, 0.6, 0.2), "ability": "none",
 	},
+	"melee": {
+		"name": "⚔️ Nahkämpfer", "desc": "Starter-Melee: sehr kurze Reichweite, sehr hoher Schaden, blockt Gegner",
+		"unlock_cost": 0, "base_dmg": 40, "base_cd": 1.2, "range": 70.0,
+		"color": Color(0.8, 0.3, 0.3), "ability": "melee",
+	},
 	# --- 8 UNLOCKABLES ---
 	"laser": {
 		"name": "⚡ Laser-Trooper", "desc": "Hoher Schaden, große Reichweite, langsam",

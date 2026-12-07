@@ -13,7 +13,7 @@ var troop_type: String = "rifle"
 @onready var icon: Label = $Icon
 
 const TROOP_ICONS: Dictionary = {
-	"rifle": "🔫", "partisan": "🧨", "laser": "⚡", "drone": "🛸",
+	"rifle": "🔫", "partisan": "🧨", "melee": "⚔️", "laser": "⚡", "drone": "🛸",
 	"sniper": "🎯", "flame": "🔥", "demo": "💣", "hacker": "👁",
 	"dog": "🐕", "rocket": "☢",
 }
@@ -54,6 +54,10 @@ var ability: String = "none"
 
 func attack(target: Enemy) -> void:
 	match ability:
+		"melee":
+			target.take_damage(attack_damage)
+			target.apply_slow(0.5)
+			VFX.spawn_explosion(target.global_position, Color(1.0, 0.4, 0.2, 1), get_tree().current_scene)
 		"aoe":
 			for enemy in get_tree().get_nodes_in_group("enemies"):
 				if not enemy.is_dead and global_position.distance_to(enemy.global_position) < 80.0:
