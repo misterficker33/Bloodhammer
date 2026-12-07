@@ -5,6 +5,7 @@ class_name PrestigeManager
 signal prestige_performed(essence: int)
 
 @export var base_essence_per_wave: int = 1
+@export var prestige_min_wave: int = 1000
 
 var total_prestiges: int = 0
 var essence: int = 0
@@ -14,7 +15,7 @@ func calculate_essence_gain(current_wave: int, islands_conquered: int) -> int:
 	return int((current_wave * base_essence_per_wave + islands_conquered * 2) * essence_multiplier)
 
 func can_prestige(current_wave: int) -> bool:
-	return current_wave >= 5
+	return current_wave >= prestige_min_wave
 
 func perform_prestige(current_wave: int, islands_conquered: int) -> int:
 	var gained = calculate_essence_gain(current_wave, islands_conquered)

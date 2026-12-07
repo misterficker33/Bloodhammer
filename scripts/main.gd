@@ -413,7 +413,7 @@ func _update_ui() -> void:
 	essence_label.text = "🔥 Essence: %d" % prestige_manager.essence
 	var can_prestige = prestige_manager.can_prestige(game_manager.current_wave)
 	prestige_button.disabled = not can_prestige
-	prestige_button.text = "🔥 Systemumsturz (+%d)" % prestige_manager.calculate_essence_gain(game_manager.current_wave, island_map.get_conquered_count()) if can_prestige else "🔥 Systemumsturz (Wave 5+)"
+	prestige_button.text = "🔥 Systemumsturz (+%d)" % prestige_manager.calculate_essence_gain(game_manager.current_wave, island_map.get_conquered_count()) if can_prestige else "🔥 Systemumsturz (ab Wave %d)" % prestige_manager.prestige_min_wave
 	load_button.disabled = not save_manager.has_save()
 	wall_upgrade_button.text = "🧱 Wall Lv.%d → %d (%d ⚡)" % [wall.level, wall.level + 1, wall_upgrade_cost()] if wall.level < 5 else "🧱 Wall MAX"
 	wall_upgrade_button.disabled = wall.level >= 5 or game_manager.credits < wall_upgrade_cost()
