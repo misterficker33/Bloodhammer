@@ -281,6 +281,11 @@ layout_mode = 2
 text = "▶ Start Wave"
 theme_override_font_sizes/font_size = 20
 
+[node name="WallUpgradeButton" type="Button" parent="UI/BottomBar"]
+layout_mode = 2
+text = "🧱 Wall upgraden"
+theme_override_font_sizes/font_size = 20
+
 [node name="GameOverLabel" type="Label" parent="UI"]
 layout_mode = 1
 anchors_preset = 8

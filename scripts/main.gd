@@ -31,6 +31,7 @@ extends Control
 @onready var troop_container: HBoxContainer = $DefenseView/TroopPanel/TroopContainer
 @onready var level_up_button: Button = $DefenseView/TroopPanel/LevelUpButton
 @onready var place_button: Button = $DefenseView/TroopPanel/PlaceButton
+@onready var wall_upgrade_button: Button = $UI/BottomBar/WallUpgradeButton
 
 var defender_scene: PackedScene
 var current_view: String = "defense"
@@ -44,6 +45,7 @@ func _ready() -> void:
 	defender_scene = preload("res://scenes/defender.tscn")
 	VFX.setup_glow(self)
 	VFX.setup_camera(self)
+	SFX.setup(self)
 	_build_battlefield()
 	game_manager.credits_changed.connect(_on_credits_changed)
 	game_manager.wave_started.connect(_on_wave_started)
@@ -58,6 +60,8 @@ func _ready() -> void:
 	start_wave_button.pressed.connect(_on_start_wave_pressed)
 	level_up_button.pressed.connect(_on_level_up_pressed)
 	place_button.pressed.connect(_on_place_pressed)
+	wall_upgrade_button.pressed.connect(_on_wall_upgrade_pressed)
+	wall.level_changed.connect(_on_wall_level_changed)
 	defense_tab.pressed.connect(func(): _switch_view("defense"))
 	map_tab.pressed.connect(func(): _switch_view("map"))
 	upgrades_tab.pressed.connect(func(): _switch_view("upgrades"))
@@ -193,6 +197,22 @@ func _on_level_up_pressed() -> void:
 func _on_place_pressed() -> void:
 	_place_defender()
 
+func wall_upgrade_cost() -> int:
+	return 50 + wall.level * 10
+
+func _on_wall_upgrade_pressed() -> void:
+	var cost = wall_upgrade_cost()
+	if game_manager.spend_credits(cost) and wall.upgrade_level():
+		SFX.upgrade()
+		_update_ui()
+
+func _on_wall_level_changed(new_level: int) -> void:
+	# Re-skin all defenders to match the new era
+	for slot in wall.slots:
+		if slot != null:
+			slot.setup(slot.attack_damage, slot.attack_range, slot.attack_cooldown, Color(1, 1, 1), slot.troop_type, new_level)
+	_update_ui()
+
 # --- Upgrades ---
 func _build_upgrade_buttons() -> void:
 	for child in upgrades_container.get_children():
@@ -279,6 +299,9 @@ func _on_defender_cost_changed(cost: int) -> void:
 func _on_wave_started(wave_number: int) -> void:
 	wave_spawner.start_wave(wave_number)
 	start_wave_button.disabled = true
+	if wave_spawner.is_boss_wave(wave_number):
+		VFX.screen_shake(12.0, 0.6)
+		SFX.explosion()
 	_update_ui()
 
 func _on_wave_cleared(_wave_number: int) -> void:
@@ -290,11 +313,12 @@ func _on_enemy_spawned(enemy: Enemy) -> void:
 	enemy.reached_wall.connect(_on_enemy_reached_wall)
 
 func _on_enemy_died(enemy: Enemy) -> void:
+	SFX.coin()
 	game_manager.add_credits(enemy.credit_reward * shop_manager.get_kill_reward_multiplier())
 	_check_wave_cleared()
 
 func _on_enemy_reached_wall(enemy: Enemy) -> void:
-	wall.take_damage(enemy.damage_to_wall)
+	wall.take_damage(enemy.damage_to_wall + wall.spike_damage())
 	_check_wave_cleared()
 
 func _check_wave_cleared() -> void:
@@ -324,7 +348,7 @@ func _place_defender() -> void:
 		return
 	var stats = TroopTypes.get_stats(selected_troop, upgrade_manager.get_damage_bonus() + prestige_manager.get_essence_bonus_damage(), upgrade_manager.get_cooldown_multiplier() * shop_manager.get_cooldown_multiplier())
 	var defender: Defender = defender_scene.instantiate()
-	defender.setup(int(stats["dmg"] * shop_manager.get_damage_multiplier()), stats["range"], stats["cd"], stats["color"], selected_troop)
+	defender.setup(int(stats["dmg"] * shop_manager.get_damage_multiplier()), stats["range"], stats["cd"], stats["color"], selected_troop, wall.level)
 	wall.place_defender(slot, defender)
 	game_manager.spend_credits(game_manager.defender_cost)
 	game_manager.defender_cost += 10
@@ -399,5 +423,7 @@ func _update_ui() -> void:
 	essence_label.text = "🔥 Essence: %d" % prestige_manager.essence
 	var can_prestige = prestige_manager.can_prestige(game_manager.current_wave)
 	prestige_button.disabled = not can_prestige
-	prestige_button.text = "🔥 Systemumsturz (+%d)" % prestige_manager.calculate_essence_gain(game_manager.current_wave, island_map.get_conquered_count()) if can_prestige else "🔥 Systemumsturz (Wave 5+)"
+	prestige_button.text = "🔥 Systemumsturz (+%d)" % prestige_manager.calculate_essence_gain(game_manager.current_wave, island_map.get_conquered_count()) if can_prestige else "🔥 Systemumsturz (ab Wave %d)" % prestige_manager.prestige_min_wave
 	load_button.disabled = not save_manager.has_save()
+	wall_upgrade_button.text = "🧱 Wall Lv.%d → %d (%d ⚡)" % [wall.level, wall.level + 1, wall_upgrade_cost()] if wall.level < 1000 else "🧱 Wall MAX"
+	wall_upgrade_button.disabled = wall.level >= 1000 or game_manager.credits < wall_upgrade_cost()

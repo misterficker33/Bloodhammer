@@ -31,16 +31,26 @@ func _process(delta: float) -> void:
 func start_wave(wave_number: int) -> void:
 	current_wave = wave_number
 	enemies_to_spawn = enemies_per_wave_base + wave_number * 2
+	if wave_number % 10 == 0:
+		enemies_to_spawn = 1  # Boss wave
 	is_wave_active = true
 	spawn_timer = 0.5
 
+func is_boss_wave(wave_number: int) -> bool:
+	return wave_number % 10 == 0
+
 func spawn_enemy() -> void:
 	var enemy: Enemy = enemy_scene.instantiate()
-	var hp = 20 + current_wave * 10
-	var speed = 30.0 + current_wave * 3.0
-	var dmg = 5 + current_wave * 2
-	var reward = 5 + current_wave
+	var boss = is_boss_wave(current_wave)
+	var hp = (200 + current_wave * 60) if boss else (20 + current_wave * 10)
+	var speed = (15.0) if boss else (30.0 + current_wave * 3.0)
+	var dmg = (50 + current_wave * 5) if boss else (5 + current_wave * 2)
+	var reward = (200 + current_wave * 20) if boss else (5 + current_wave)
 	enemy.setup(hp, speed, dmg, reward)
+	enemy.setup_visual(current_wave)
+	if boss:
+		enemy.setup_visual(99)  # max elite look
+		enemy.scale = Vector2(3.0, 3.0)
 	enemy.add_to_group("enemies")
 	get_tree().current_scene.add_child(enemy)
 	enemy.global_position = Vector2(spawn_x, randf_range(spawn_y_min, spawn_y_max))
