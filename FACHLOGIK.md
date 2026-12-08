@@ -1,5 +1,22 @@
 # 📖 Bloodhammer — Fachlogik-Handbuch
 
+## 📄 Seite 1 — Spielprinzip (exakt)
+
+**Was ist Bloodhammer?** Ein dystopisches Tower-Defense-Idle-Spiel im Browser/Handy.
+
+**Der Kernloop (immer gleich):**
+1. **Welle starten** → Monster laufen von rechts auf deine Mauer zu
+2. **Deine Truppen** (auf den Feldern platziert) schießen automatisch und töten Monster
+3. **Jeder Kill gibt Credits (⚡)** + passive Kredite pro Sekunde
+4. **Credits ausgeben** für: mehr/bessere Truppen, Türme, Wall-Upgrades, Shop-Ausrüstung, Insel-Angriffe
+5. **Mauer hält?** → nächste Welle. **Mauer fällt?** → Game Over
+
+**Langfristig:** Wall bis Level 1000 ausbauen (Sandhaufen → Cyber-Base), 10 Truppentypen freischalten & leveln, Inseln erobern (Tribute), ab Welle 1000 Prestige für permanente Essence-Boni.
+
+**Idle-Teil:** Spiel läuft weiter (passive Einnahmen), auch offline gibt es beim Wiederkommen Credits.
+
+---
+
 ## 1. Spielziel
 Dystopisches Tower-Defense-Idle: Verteidige die Mauer gegen Monsterwellen, erobere Inseln, maximiere Wall-Level (bis 1000) und prestige ab Welle 1000.
 
