@@ -135,6 +135,9 @@ func _ready() -> void:
 	_update_ui()
 	_start_tutorial()
 	_pulse_red_star()
+	# Direkt in die erste Welle werfen (beim ersten Start)
+	if game_manager.current_wave == 0 and not save_manager.has_save():
+		game_manager.start_next_wave()
 
 var lightning_timer: float = 0.0
 
@@ -459,12 +462,18 @@ func _on_wave_started(wave_number: int) -> void:
 func _show_wave_banner(wave_number: int) -> void:
 	var banner = Label.new()
 	var text = "🌊 WELLE %d" % wave_number
-	if wave_spawner.is_boss_wave(wave_number):
+	if wave_spawner.is_mini_boss(wave_number):
+		text = "👹 MINI-BOSS! WELLE 5!"
+	elif wave_spawner.is_boss_wave(wave_number):
 		text = "👹 BOSS-WELLE %d!" % wave_number
 	elif wave_number == 1:
-		text = "🌊 WELLE 1 — Verteidige die Mauer!"
+		text = "🌊 WELLE 1 — Keule/Nahkampf: hoher Schaden, kurze Reichweite!"
 	elif wave_number == 2:
-		text = "🌊 WELLE 2 —Nutze deine 2 Starttruppen!"
+		text = "🌊 WELLE 2 — Fernkampf (Speer/Stein): große Reichweite, sicher!"
+	elif wave_number == 3:
+		text = "🌊 WELLE 3 — Türme (🔧) in den hinteren Zonen platzieren!"
+	elif wave_number == 4:
+		text = "🌊 WELLE 4 — Upgrades & Shop (Tabs oben) nutzen!"
 	banner.text = text
 	banner.add_theme_font_size_override("font_size", 48)
 	banner.add_theme_color_override("font_color", Color(1, 0.3, 0.3, 1) if wave_spawner.is_boss_wave(wave_number) else Color(0.4, 0.8, 1.0, 1))

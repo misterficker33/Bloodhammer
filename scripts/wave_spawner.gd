@@ -37,20 +37,27 @@ func start_wave(wave_number: int) -> void:
 	spawn_timer = 0.5
 
 func is_boss_wave(wave_number: int) -> bool:
-	return wave_number % 10 == 0
+	return wave_number == 5 or wave_number % 10 == 0
+
+func is_mini_boss(wave_number: int) -> bool:
+	return wave_number == 5
 
 func spawn_enemy() -> void:
 	var enemy: Enemy = enemy_scene.instantiate()
 	var boss = is_boss_wave(current_wave)
-	var hp = (200 + current_wave * 60) if boss else (5 + current_wave * 3)
-	var speed = (15.0) if boss else (30.0 + current_wave * 3.0)
-	var dmg = (50 + current_wave * 5) if boss else (5 + current_wave * 2)
-	var reward = (200 + current_wave * 20) if boss else (5 + current_wave)
+	var mini = is_mini_boss(current_wave)
+	var hp = (60 + current_wave * 20) if mini else ((200 + current_wave * 60) if boss else (5 + current_wave * 3))
+	var speed = (20.0) if boss or mini else (30.0 + current_wave * 3.0)
+	var dmg = (15 + current_wave * 3) if mini else ((50 + current_wave * 5) if boss else (5 + current_wave * 2))
+	var reward = (50 + current_wave * 10) if mini else ((200 + current_wave * 20) if boss else (5 + current_wave))
 	enemy.setup(hp, speed, dmg, reward)
 	enemy.setup_visual(current_wave)
 	if boss:
 		enemy.setup_visual(99)  # max elite look
 		enemy.scale = Vector2(3.0, 3.0)
+	elif mini:
+		enemy.setup_visual(5)
+		enemy.scale = Vector2(2.0, 2.0)
 	enemy.add_to_group("enemies")
 	get_tree().current_scene.add_child(enemy)
 	enemy.global_position = Vector2(spawn_x, randf_range(spawn_y_min, spawn_y_max))
