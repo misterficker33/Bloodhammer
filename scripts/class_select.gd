@@ -5,7 +5,7 @@ signal class_chosen(class_id: String)
 const CLASSES: Dictionary = {
 	"melee": {"name": "⚔️ Keulenmann", "desc": "Starte mit 2 Nahkämpfern (kurze Reichweite, hoher Schaden)"},
 	"stone": {"name": "🪨 Steinwerfer", "desc": "Starte mit 2 Fernkämpfern (große Reichweite)"},
-	"partisan": {"name": "🧨 Partisan", "desc": "Starte mit 2 Molotov-Werfern (AoE Brand)"},
+	"spear": {"name": "🏹 Speerwerfer", "desc": "Starte mit 2 primitiven Fernkämpfern (Speer)"},
 }
 
 @onready var container: HBoxContainer = $Center/Cards

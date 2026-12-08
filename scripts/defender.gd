@@ -13,7 +13,7 @@ var troop_type: String = "rifle"
 @onready var icon: Label = $Icon
 
 const TROOP_ICONS: Dictionary = {
-	"rifle": "🔫", "partisan": "🧨", "melee": "⚔️", "laser": "⚡", "drone": "🛸",
+	"rifle": "🔫", "partisan": "🧨", "melee": "⚔️", "spear": "🏹", "laser": "⚡", "drone": "🛸",
 	"sniper": "🎯", "flame": "🔥", "demo": "💣", "hacker": "👁",
 	"dog": "🐕", "rocket": "☢",
 }

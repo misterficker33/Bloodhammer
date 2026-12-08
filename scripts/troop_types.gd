@@ -9,9 +9,14 @@ static var types: Dictionary = {
 		"unlock_cost": 0, "base_dmg": 8, "base_cd": 0.8, "range": 220.0,
 		"color": Color(0.3, 0.7, 1.0), "ability": "none",
 	},
+	"spear": {
+		"name": "🏹 Speerwerfer", "desc": "Starter-Fernkampf (primitiv): mittlere Reichweite, solider Schaden",
+		"unlock_cost": 0, "base_dmg": 16, "base_cd": 1.1, "range": 260.0,
+		"color": Color(0.7, 0.5, 0.3), "ability": "none",
+	},
 	"partisan": {
-		"name": "🧨 Partisan", "desc": "Molotov: kurze Reichweite, hoher Schaden",
-		"unlock_cost": 0, "base_dmg": 20, "base_cd": 1.6, "range": 140.0,
+		"name": "🧨 Partisan", "desc": "Molotov: kurze Reichweite, hoher Schaden (später freischaltbar)",
+		"unlock_cost": 150, "base_dmg": 20, "base_cd": 1.6, "range": 140.0,
 		"color": Color(1.0, 0.6, 0.2), "ability": "none",
 	},
 	"melee": {
