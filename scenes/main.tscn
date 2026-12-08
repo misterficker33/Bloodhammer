@@ -117,6 +117,11 @@ layout_mode = 2
 text = "➕ Platzieren"
 theme_override_font_sizes/font_size = 16
 
+[node name="TurretButton" type="Button" parent="DefenseView/TroopPanel"]
+layout_mode = 2
+text = "🔧 Turret (150 ⚡)"
+theme_override_font_sizes/font_size = 16
+
 [node name="IslandMap" parent="." instance=ExtResource("9_map")]
 visible = false
 

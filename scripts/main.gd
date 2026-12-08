@@ -31,6 +31,7 @@ extends Control
 @onready var troop_container: HBoxContainer = $DefenseView/TroopPanel/TroopContainer
 @onready var level_up_button: Button = $DefenseView/TroopPanel/LevelUpButton
 @onready var place_button: Button = $DefenseView/TroopPanel/PlaceButton
+@onready var turret_button: Button = $DefenseView/TroopPanel/TurretButton
 @onready var wall_upgrade_button: Button = $UI/BottomBar/WallUpgradeButton
 
 var defender_scene: PackedScene
@@ -42,6 +43,8 @@ var troop_fields_back: Array = [Vector2(140, 320), Vector2(200, 320), Vector2(26
 var troop_fields_front: Array = [Vector2(440, 280), Vector2(500, 280), Vector2(560, 280), Vector2(440, 440), Vector2(500, 440), Vector2(560, 440)]
 var troop_fields: Array = []
 var occupied_fields: Dictionary = {}
+var occupied_turrets: Dictionary = {}
+var turret_scene: PackedScene
 var selected_troop: String = "rifle"
 var upgrade_buttons: Dictionary = {}
 var shop_buttons: Dictionary = {}
@@ -50,6 +53,7 @@ var auto_save_timer: float = 0.0
 
 func _ready() -> void:
 	defender_scene = preload("res://scenes/defender.tscn")
+	turret_scene = preload("res://scenes/defender.tscn")  # turrets reuse defender logic with big stats
 	VFX.setup_glow(self)
 	VFX.setup_camera(self)
 	SFX.setup(self)
@@ -69,6 +73,7 @@ func _ready() -> void:
 	start_wave_button.pressed.connect(_on_start_wave_pressed)
 	level_up_button.pressed.connect(_on_level_up_pressed)
 	place_button.pressed.connect(_on_place_pressed)
+	turret_button.pressed.connect(_on_turret_pressed)
 	wall_upgrade_button.pressed.connect(_on_wall_upgrade_pressed)
 	wall.level_changed.connect(_on_wall_level_changed)
 	defense_tab.pressed.connect(func(): _switch_view("defense"))
@@ -219,6 +224,8 @@ func _refresh_troop_buttons() -> void:
 	level_up_button.disabled = game_manager.credits < TroopTypes.level_up_cost(selected_troop)
 	place_button.text = "➕ Truppe setzen (%d ⚡)" % game_manager.defender_cost
 	place_button.disabled = game_manager.credits < game_manager.defender_cost or get_free_field() == Vector2.ZERO
+	turret_button.text = "🔧 Turret (150 ⚡)"
+	turret_button.disabled = game_manager.credits < 150 or occupied_turrets.size() >= turret_zones.size()
 
 func _on_troop_selected(t: String) -> void:
 	if not TroopTypes.is_unlocked(t):
@@ -238,6 +245,24 @@ func _on_level_up_pressed() -> void:
 
 func _on_place_pressed() -> void:
 	_place_defender()
+
+func _on_turret_pressed() -> void:
+	_place_turret()
+
+func _place_turret() -> void:
+	for z in turret_zones:
+		if not occupied_turrets.has(z):
+			var stats = TroopTypes.get_stats("laser", upgrade_manager.get_damage_bonus() + prestige_manager.get_essence_bonus_damage(), 1.0)
+			var turret: Defender = turret_scene.instantiate()
+			turret.setup(int(stats["dmg"] * 3 * shop_manager.get_damage_multiplier()), 400.0, 1.5, Color(1.0, 0.6, 0.1), "laser", wall.level)
+			$DefenseView/GameArea.add_child(turret)
+			turret.global_position = z
+			occupied_turrets[z] = turret
+			game_manager.spend_credits(150)
+			SFX.upgrade()
+			_update_ui()
+			return
+	game_manager.add_credits(150)
 
 func wall_upgrade_cost() -> int:
 	return 50 + wall.level * 10
