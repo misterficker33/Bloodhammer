@@ -20,9 +20,9 @@ static var types: Dictionary = {
 		"color": Color(1.0, 0.6, 0.2), "ability": "none",
 	},
 	"melee": {
-		"name": "⚔️ Keulenmann", "desc": "Starter-Nahkampf: sehr kurze Reichweite, sehr hoher Schaden",
-		"unlock_cost": 0, "base_dmg": 40, "base_cd": 1.2, "range": 70.0,
-		"color": Color(0.8, 0.3, 0.3), "ability": "melee",
+		"name": "⚔️ Keulenmann", "desc": "Level 1: nur Fell + Keule, 3 Schaden pro Hit, alle 3s",
+		"unlock_cost": 0, "base_dmg": 3, "base_cd": 3.0, "range": 70.0,
+		"color": Color(0.45, 0.35, 0.25, 1), "ability": "melee",
 	},
 	"stone": {
 		"name": "🪨 Steinwerfer", "desc": "Starter-Fernkampf: große Reichweite, mittlerer Schaden",
