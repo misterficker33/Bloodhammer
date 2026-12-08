@@ -51,6 +51,41 @@ var shop_buttons: Dictionary = {}
 var troop_buttons: Dictionary = {}
 var auto_save_timer: float = 0.0
 
+var tutorial_step: int = 0
+
+func _start_tutorial() -> void:
+	if save_manager.has_save():
+		return
+	_show_tutorial_hint(0)
+
+func _show_tutorial_hint(step: int) -> void:
+	var texts = [
+		"👋 Willkommen! Deine Truppen stehen auf den cyan Feldern.\nPlatziere mehr mit ➕ (unten) und starte dann die Welle!",
+		"🌊 Monster kommen von rechts! Türme (🔧) sind stark, aber teuer.\nUpgrades & Shop findest du oben in den Tabs.",
+		"🗺️ Erobere Inseln für dauerhafte Tribute. Viel Erfolg, Genosse! ☭",
+	]
+	if step >= texts.size():
+		return
+	tutorial_step = step
+	var lbl = Label.new()
+	lbl.text = texts[step]
+	lbl.add_theme_font_size_override("font_size", 18)
+	lbl.add_theme_color_override("font_color", Color(1, 0.95, 0.6, 1))
+	lbl.custom_minimum_size = Vector2(500, 0)
+	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	$UI.add_child(lbl)
+	lbl.position = Vector2(390, 120)
+	lbl.name = "TutorialHint"
+	var btn = Button.new()
+	btn.text = "OK ➜"
+	btn.position = Vector2(600, 220)
+	btn.pressed.connect(func():
+		lbl.queue_free()
+		btn.queue_free()
+		_show_tutorial_hint(step + 1)
+	)
+	$UI.add_child(btn)
+
 func _ready() -> void:
 	defender_scene = preload("res://scenes/defender.tscn")
 	turret_scene = preload("res://scenes/defender.tscn")  # turrets reuse defender logic with big stats
@@ -98,6 +133,7 @@ func _ready() -> void:
 	_switch_view("defense")
 	_try_auto_load()
 	_update_ui()
+	_start_tutorial()
 
 func _process(delta: float) -> void:
 	# Windsturm-Animation: Sandpartikel bewegen sich nach links

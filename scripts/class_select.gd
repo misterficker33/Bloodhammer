@@ -3,9 +3,9 @@ extends Control
 signal class_chosen(class_id: String)
 
 const CLASSES: Dictionary = {
-	"melee": {"name": "⚔️ Keulenmann", "desc": "Starte mit 2 Nahkämpfern (kurze Reichweite, hoher Schaden)"},
-	"stone": {"name": "🪨 Steinwerfer", "desc": "Starte mit 2 Fernkämpfern (große Reichweite)"},
-	"spear": {"name": "🏹 Speerwerfer", "desc": "Starte mit 2 primitiven Fernkämpfern (Speer)"},
+	"melee": {"name": "⚔️ Keulenmann", "desc": "2 Nahkämpfer. Sinnvoll wenn Gegner schnell durchbrechen – tanky, hoher Schaden, aber kurze Reichweite."},
+	"stone": {"name": "🪨 Steinwerfer", "desc": "2 Fernkämpfer (320 Reichweite). Sinnvoll für sicheres Early-Game – Monster sterben bevor sie die Mauer erreichen."},
+	"spear": {"name": "🏹 Speerwerfer", "desc": "2 Speere (260 Reichweite). Ausgewogen: gute Reichweite + solider Schaden."},
 }
 
 @onready var container: HBoxContainer = $Center/Cards
