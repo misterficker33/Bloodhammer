@@ -50,6 +50,12 @@ Dark. Gritty. Neon-lit ruins. A world where profit is valued over human life —
 - **Language**: GDScript
 - **Target**: PC (Windows/Linux/Mac)
 
+## 🌐 Web App (HTML5)
+
+1. Godot 4 → Project → Export → Preset **Web** → export to `build/web/`
+2. Upload `build/web/` to **itch.io** ("played in browser") or **GitHub Pages**
+3. Saves work in browser via `localStorage` (auto-fallback in `SaveManager`)
+
 ## 📦 Status
 
 Early development — core loop prototyping.
