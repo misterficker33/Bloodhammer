@@ -99,11 +99,18 @@ static func get_stats(t: String, bonus_dmg: int = 0, cd_mult: float = 1.0) -> Di
 	_init_types()
 	var base = types[t]
 	var lvl = levels.get(t, 1)
+	var dmg = int(base["base_dmg"] * (1.0 + 0.25 * (lvl - 1))) + bonus_dmg
+	var icon = ""
+	# Milestone: Keulenmann bekommt ab Level 10 die Nagelkeule
+	if t == "melee" and lvl >= 10:
+		dmg = int(dmg * 3.0)
+		icon = "🪓"
 	return {
-		"dmg": int(base["base_dmg"] * (1.0 + 0.25 * (lvl - 1))) + bonus_dmg,
+		"dmg": dmg,
 		"cd": base["base_cd"] * cd_mult,
 		"range": base["range"],
 		"color": base["color"],
+		"milestone_icon": icon,
 	}
 
 static func level_up_cost(t: String) -> int:

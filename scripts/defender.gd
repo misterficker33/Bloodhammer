@@ -15,7 +15,7 @@ var troop_type: String = "rifle"
 const TROOP_ICONS: Dictionary = {
 	"rifle": "🔫", "partisan": "🧨", "melee": "⚔️", "spear": "🏹", "laser": "⚡", "drone": "🛸",
 	"sniper": "🎯", "flame": "🔥", "demo": "💣", "hacker": "👁",
-	"dog": "🐕", "rocket": "☢",
+	"dog": "🐕", "rocket": "☢", "melee_nail": "🪓",
 }
 
 # Era visuals by wall level: caveman → medieval → modern → nanobots
@@ -96,7 +96,7 @@ func _flash() -> void:
 		if head:
 			head.color = base_color
 
-func setup(dmg: int, rng: float, cd: float, color: Color = Color(0.2, 0.6, 1.0), t_type: String = "rifle", wall_level: int = 1) -> void:
+func setup(dmg: int, rng: float, cd: float, color: Color = Color(0.2, 0.6, 1.0), t_type: String = "rifle", wall_level: int = 1, milestone_icon: String = "") -> void:
 	attack_damage = dmg
 	attack_range = rng
 	attack_cooldown = cd
@@ -108,4 +108,4 @@ func setup(dmg: int, rng: float, cd: float, color: Color = Color(0.2, 0.6, 1.0),
 	if base:
 		base.color = Color(0.25, 0.27, 0.35, 1)
 	if icon:
-		icon.text = TROOP_ICONS.get(t_type, "🔫")
+		icon.text = milestone_icon if milestone_icon != "" else TROOP_ICONS.get(t_type, "🔫")

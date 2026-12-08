@@ -226,7 +226,9 @@ func _refresh_troop_buttons() -> void:
 		else:
 			btn.text = "🔒 %s (%d ⚡)" % [info["name"], info["unlock_cost"]]
 			btn.disabled = game_manager.credits < info["unlock_cost"]
-	level_up_button.text = "⬆ %s auf Lv.%d (%d ⚡)" % [TroopTypes.types[selected_troop]["name"], TroopTypes.levels[selected_troop] + 1, TroopTypes.level_up_cost(selected_troop)]
+	var next_lv = TroopTypes.levels[selected_troop] + 1
+	var milestone = " → 🪓 NAGELKEULE!" if selected_troop == "melee" and next_lv == 10 else ""
+	level_up_button.text = "⬆ %s auf Lv.%d%s (%d ⚡)" % [TroopTypes.types[selected_troop]["name"], next_lv, milestone, TroopTypes.level_up_cost(selected_troop)]
 	level_up_button.disabled = game_manager.credits < TroopTypes.level_up_cost(selected_troop)
 	place_button.text = "➕ Truppe setzen (%d ⚡)" % game_manager.defender_cost
 	place_button.disabled = game_manager.credits < game_manager.defender_cost or get_free_field() == Vector2.ZERO
@@ -416,7 +418,7 @@ func _place_defender_free() -> void:
 		return
 	var stats = TroopTypes.get_stats(selected_troop, upgrade_manager.get_damage_bonus() + prestige_manager.get_essence_bonus_damage(), upgrade_manager.get_cooldown_multiplier() * shop_manager.get_cooldown_multiplier())
 	var defender: Defender = defender_scene.instantiate()
-	defender.setup(int(stats["dmg"] * shop_manager.get_damage_multiplier()), stats["range"], stats["cd"], stats["color"], selected_troop, wall.level)
+	defender.setup(int(stats["dmg"] * shop_manager.get_damage_multiplier()), stats["range"], stats["cd"], stats["color"], selected_troop, wall.level, stats.get("milestone_icon", ""))
 	$DefenseView/GameArea.add_child(defender)
 	defender.global_position = field
 	occupied_fields[field] = defender
@@ -428,7 +430,7 @@ func _place_defender() -> void:
 		return
 	var stats = TroopTypes.get_stats(selected_troop, upgrade_manager.get_damage_bonus() + prestige_manager.get_essence_bonus_damage(), upgrade_manager.get_cooldown_multiplier() * shop_manager.get_cooldown_multiplier())
 	var defender: Defender = defender_scene.instantiate()
-	defender.setup(int(stats["dmg"] * shop_manager.get_damage_multiplier()), stats["range"], stats["cd"], stats["color"], selected_troop, wall.level)
+	defender.setup(int(stats["dmg"] * shop_manager.get_damage_multiplier()), stats["range"], stats["cd"], stats["color"], selected_troop, wall.level, stats.get("milestone_icon", ""))
 	$DefenseView/GameArea.add_child(defender)
 	defender.global_position = field
 	occupied_fields[field] = defender
