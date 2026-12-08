@@ -17,6 +17,24 @@
 
 ---
 
+## 📄 Seite 3 — Spielfeld-Layout (festgelegt)
+
+**Hintergrund:** Wüste — lila Gewitterhimmel, großer roter Stern links oben (60,40–220,200), Sandboden ab y=490, animierter Windsturm (Sandpartikel von rechts nach links).
+
+**Bauwerke & Felder (Bildschirm-Koordinaten, 1280×720):**
+
+| Element | Position | Anzahl |
+|---------|----------|--------|
+| Shelter (Hütte) | links bei Wall (x≈270–340) | 1 |
+| Turret-Zonen 🔧 | (120,150) (180,150) (240,150) (300,150) | 4 |
+| Truppenfelder hinten | (140,320) (200,320) (260,320) | 3 |
+| **Mauer (Wall)** | **(380, 360)** | 1 |
+| Truppenfelder vorne | Reihe 1: (440,280) (500,280) (560,280) · Reihe 2: (440,440) (500,440) (560,440) | 6 |
+
+**Gegner:** spawnen rechts (x≈1300), laufen nach links auf die Mauer zu.
+
+---
+
 ## 1. Spielziel
 Dystopisches Tower-Defense-Idle: Verteidige die Mauer gegen Monsterwellen, erobere Inseln, maximiere Wall-Level (bis 1000) und prestige ab Welle 1000.
 
