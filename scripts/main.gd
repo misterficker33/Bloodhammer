@@ -299,6 +299,9 @@ func _on_defender_cost_changed(cost: int) -> void:
 func _on_wave_started(wave_number: int) -> void:
 	wave_spawner.start_wave(wave_number)
 	start_wave_button.disabled = true
+	if wave_spawner.is_boss_wave(wave_number):
+		VFX.screen_shake(12.0, 0.6)
+		SFX.explosion()
 	_update_ui()
 
 func _on_wave_cleared(_wave_number: int) -> void:
