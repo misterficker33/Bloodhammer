@@ -53,6 +53,7 @@ func find_target() -> Enemy:
 var ability: String = "none"
 
 func attack(target: Enemy) -> void:
+	SFX.shoot()
 	match ability:
 		"melee":
 			target.take_damage(attack_damage)

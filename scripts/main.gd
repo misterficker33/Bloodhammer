@@ -45,6 +45,7 @@ func _ready() -> void:
 	defender_scene = preload("res://scenes/defender.tscn")
 	VFX.setup_glow(self)
 	VFX.setup_camera(self)
+	SFX.setup(self)
 	_build_battlefield()
 	game_manager.credits_changed.connect(_on_credits_changed)
 	game_manager.wave_started.connect(_on_wave_started)
@@ -202,6 +203,7 @@ func wall_upgrade_cost() -> int:
 func _on_wall_upgrade_pressed() -> void:
 	var cost = wall_upgrade_cost()
 	if game_manager.spend_credits(cost) and wall.upgrade_level():
+		SFX.upgrade()
 		_update_ui()
 
 func _on_wall_level_changed(new_level: int) -> void:
@@ -308,6 +310,7 @@ func _on_enemy_spawned(enemy: Enemy) -> void:
 	enemy.reached_wall.connect(_on_enemy_reached_wall)
 
 func _on_enemy_died(enemy: Enemy) -> void:
+	SFX.coin()
 	game_manager.add_credits(enemy.credit_reward * shop_manager.get_kill_reward_multiplier())
 	_check_wave_cleared()
 

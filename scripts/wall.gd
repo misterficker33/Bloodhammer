@@ -197,6 +197,7 @@ func place_defender(slot_index: int, defender: Defender) -> bool:
 
 func take_damage(amount: int) -> void:
 	hp -= amount
+	SFX.hit_wall()
 	VFX.screen_shake(6.0 + amount * 0.3, 0.25)
 	VFX.spawn_explosion(global_position + Vector2(15, -100), Color(1.0, 0.6, 0.1, 1), get_tree().current_scene)
 	_update_visuals()

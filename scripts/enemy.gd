@@ -79,6 +79,7 @@ func die() -> void:
 	if is_dead:
 		return
 	is_dead = true
+	SFX.explosion()
 	VFX.spawn_explosion(global_position, Color(1.0, 0.3, 0.1, 1), get_tree().current_scene)
 	died.emit(self)
 	queue_free()
