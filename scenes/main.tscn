@@ -89,7 +89,9 @@ color = Color(0.05, 0.05, 0.09, 1)
 [node name="GameArea" type="Node2D" parent="DefenseView"]
 
 [node name="Wall" parent="DefenseView/GameArea" instance=ExtResource("8_wall")]
-position = Vector2(80, 360)
+position = Vector2(380, 360)
+
+[node name="PlacementFields" type="Node2D" parent="DefenseView"]
 
 [node name="TroopPanel" type="PanelContainer" parent="DefenseView"]
 layout_mode = 1

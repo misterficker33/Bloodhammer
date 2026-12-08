@@ -35,6 +35,13 @@ extends Control
 
 var defender_scene: PackedScene
 var current_view: String = "defense"
+
+# 2D layout: shelter left, 4 turret zones behind, 3 troop fields, sand wall, 2x3 front fields
+var turret_zones: Array = [Vector2(120, 150), Vector2(180, 150), Vector2(240, 150), Vector2(300, 150)]
+var troop_fields_back: Array = [Vector2(140, 320), Vector2(200, 320), Vector2(260, 320)]
+var troop_fields_front: Array = [Vector2(440, 280), Vector2(500, 280), Vector2(560, 280), Vector2(440, 440), Vector2(500, 440), Vector2(560, 440)]
+var troop_fields: Array = []
+var occupied_fields: Dictionary = {}
 var selected_troop: String = "rifle"
 var upgrade_buttons: Dictionary = {}
 var shop_buttons: Dictionary = {}
@@ -47,6 +54,8 @@ func _ready() -> void:
 	VFX.setup_camera(self)
 	SFX.setup(self)
 	_build_battlefield()
+	troop_fields = troop_fields_back + troop_fields_front
+	_build_placement_fields()
 	game_manager.credits_changed.connect(_on_credits_changed)
 	game_manager.wave_started.connect(_on_wave_started)
 	game_manager.wave_cleared.connect(_on_wave_cleared)
@@ -96,6 +105,39 @@ func _switch_view(view: String) -> void:
 	upgrades_tab.disabled = view == "upgrades"
 	shop_tab.disabled = view == "shop"
 	_update_ui()
+
+func _build_placement_fields() -> void:
+	var field_layer = $DefenseView/PlacementFields
+	for f in troop_fields:
+		var marker = ColorRect.new()
+		marker.color = Color(0.2, 0.9, 1.0, 0.25)
+		marker.offset_left = f.x - 22
+		marker.offset_top = f.y - 22
+		marker.offset_right = f.x + 22
+		marker.offset_bottom = f.y + 22
+		field_layer.add_child(marker)
+	for z in turret_zones:
+		var marker = ColorRect.new()
+		marker.color = Color(1.0, 0.6, 0.1, 0.3)
+		marker.offset_left = z.x - 22
+		marker.offset_top = z.y - 22
+		marker.offset_right = z.x + 22
+		marker.offset_bottom = z.y + 22
+		field_layer.add_child(marker)
+		var lbl = Label.new()
+		lbl.text = "🔧"
+		lbl.offset_left = z.x - 12
+		lbl.offset_top = z.y - 14
+		lbl.offset_right = z.x + 12
+		lbl.offset_bottom = z.y + 14
+		lbl.horizontal_alignment = 1
+		field_layer.add_child(lbl)
+
+func get_free_field() -> Vector2:
+	for f in troop_fields:
+		if not occupied_fields.has(f):
+			return f
+	return Vector2.ZERO
 
 func _on_home_pressed() -> void:
 	_do_save()
@@ -175,8 +217,8 @@ func _refresh_troop_buttons() -> void:
 			btn.disabled = game_manager.credits < info["unlock_cost"]
 	level_up_button.text = "⬆ %s auf Lv.%d (%d ⚡)" % [TroopTypes.types[selected_troop]["name"], TroopTypes.levels[selected_troop] + 1, TroopTypes.level_up_cost(selected_troop)]
 	level_up_button.disabled = game_manager.credits < TroopTypes.level_up_cost(selected_troop)
-	place_button.text = "➕ Auf Wall platzieren (%d ⚡)" % game_manager.defender_cost
-	place_button.disabled = game_manager.credits < game_manager.defender_cost or wall.get_free_slot() == -1
+	place_button.text = "➕ Truppe setzen (%d ⚡)" % game_manager.defender_cost
+	place_button.disabled = game_manager.credits < game_manager.defender_cost or get_free_field() == Vector2.ZERO
 
 func _on_troop_selected(t: String) -> void:
 	if not TroopTypes.is_unlocked(t):
@@ -342,17 +384,20 @@ func _on_start_wave_pressed() -> void:
 	game_manager.start_next_wave()
 
 func _place_defender() -> void:
-	var slot = wall.get_free_slot()
-	if slot == -1:
+	var field = get_free_field()
+	if field == Vector2.ZERO:
 		game_manager.add_credits(game_manager.defender_cost)
 		return
 	var stats = TroopTypes.get_stats(selected_troop, upgrade_manager.get_damage_bonus() + prestige_manager.get_essence_bonus_damage(), upgrade_manager.get_cooldown_multiplier() * shop_manager.get_cooldown_multiplier())
 	var defender: Defender = defender_scene.instantiate()
 	defender.setup(int(stats["dmg"] * shop_manager.get_damage_multiplier()), stats["range"], stats["cd"], stats["color"], selected_troop, wall.level)
-	wall.place_defender(slot, defender)
+	$DefenseView/GameArea.add_child(defender)
+	defender.global_position = field
+	occupied_fields[field] = defender
 	game_manager.spend_credits(game_manager.defender_cost)
 	game_manager.defender_cost += 10
 	game_manager.defender_cost_changed.emit(game_manager.defender_cost)
+	_update_ui()
 
 func _on_prestige_pressed() -> void:
 	if not prestige_manager.can_prestige(game_manager.current_wave):
