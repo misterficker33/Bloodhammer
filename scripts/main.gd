@@ -160,6 +160,13 @@ func _process(delta: float) -> void:
 		if p.offset_left < -20:
 			p.offset_left = 1300
 			p.offset_top = randf_range(60, 700)
+	# Gewitterwolken ziehen langsam vorbei
+	var clouds = $DefenseView/Battlefield/Clouds
+	for c in clouds.get_children():
+		c.position.x -= c.get_meta("cloud_speed") * delta
+		if c.position.x < -c.size.x:
+			c.position.x = 1300 + randf_range(0, 200)
+			c.position.y = randf_range(20, 200)
 	# Nebel driftet langsam nach links (einsame, düstere Atmosphäre)
 	var fog = $DefenseView/Battlefield/Fog
 	fog.position.x = fmod(fog.position.x - 12.0 * delta, 200.0) - 100.0
@@ -282,13 +289,6 @@ func _build_battlefield() -> void:
 			win.offset_bottom = win.offset_top + 8
 			skyline.add_child(win)
 		x += w + randf_range(4, 20)
-	# Gewitterwolken ziehen langsam vorbei
-	var clouds = $DefenseView/Battlefield/Clouds
-	for c in clouds.get_children():
-		c.position.x -= c.get_meta("cloud_speed") * delta
-		if c.position.x < -c.size.x:
-			c.position.x = 1300 + randf_range(0, 200)
-			c.position.y = randf_range(20, 200)
 	_build_clouds()
 	# Wüsten-Windsturm: Sandpartikel, die von rechts nach links wehen
 	var wind = $DefenseView/Battlefield/Wind
