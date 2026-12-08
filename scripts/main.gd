@@ -60,10 +60,12 @@ func _ready() -> void:
 	_build_battlefield()
 	troop_fields = troop_fields_back + troop_fields_front
 	_build_placement_fields()
-	# Klasse nur kosmetisch (Titel in der Top-Bar)
+	# Klasse = 2 Gratis-Starttruppen der gewählten Klasse
 	game_manager.player_class = ClassSelectHolder.chosen_class
-	if game_manager.player_class != "":
-		$UI/TopBar/DefenseTab.text = "🧱 Cyber-Wall (%s)" % {"rifle": "🔫", "partisan": "🧨", "melee": "⚔️"}[game_manager.player_class] + " Klasse"
+	if game_manager.player_class != "" and game_manager.current_wave == 0:
+		selected_troop = game_manager.player_class
+		for i in range(2):
+			_place_defender_free()
 	game_manager.credits_changed.connect(_on_credits_changed)
 	game_manager.wave_started.connect(_on_wave_started)
 	game_manager.wave_cleared.connect(_on_wave_cleared)
@@ -411,6 +413,17 @@ func _on_game_over() -> void:
 
 func _on_start_wave_pressed() -> void:
 	game_manager.start_next_wave()
+
+func _place_defender_free() -> void:
+	var field = get_free_field()
+	if field == Vector2.ZERO:
+		return
+	var stats = TroopTypes.get_stats(selected_troop, upgrade_manager.get_damage_bonus() + prestige_manager.get_essence_bonus_damage(), upgrade_manager.get_cooldown_multiplier() * shop_manager.get_cooldown_multiplier())
+	var defender: Defender = defender_scene.instantiate()
+	defender.setup(int(stats["dmg"] * shop_manager.get_damage_multiplier()), stats["range"], stats["cd"], stats["color"], selected_troop, wall.level)
+	$DefenseView/GameArea.add_child(defender)
+	defender.global_position = field
+	occupied_fields[field] = defender
 
 func _place_defender() -> void:
 	var field = get_free_field()

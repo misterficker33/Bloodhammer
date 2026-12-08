@@ -3,9 +3,9 @@ extends Control
 signal class_chosen(class_id: String)
 
 const CLASSES: Dictionary = {
-	"rifle": {"name": "🔫 Schütze", "desc": "+50% Schaden für Riflemen", "color": Color(0.3, 0.7, 1.0)},
-	"partisan": {"name": "🧨 Partisan", "desc": "+50% Schaden für Partisanen, +25% Brand-Schaden", "color": Color(1.0, 0.6, 0.2)},
-	"melee": {"name": "⚔️ Nahkämpfer", "desc": "+50% Schaden für Nahkämpfer, Mauer nimmt -25% Schaden", "color": Color(0.8, 0.3, 0.3)},
+	"melee": {"name": "⚔️ Keulenmann", "desc": "Starte mit 2 Nahkämpfern (kurze Reichweite, hoher Schaden)"},
+	"stone": {"name": "🪨 Steinwerfer", "desc": "Starte mit 2 Fernkämpfern (große Reichweite)"},
+	"partisan": {"name": "🧨 Partisan", "desc": "Starte mit 2 Molotov-Werfern (AoE Brand)"},
 }
 
 @onready var container: HBoxContainer = $Center/Cards
