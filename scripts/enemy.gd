@@ -29,12 +29,12 @@ func setup_visual(tier: int) -> void:
 	var colors = [Color(0.75, 0.1, 0.12, 1), Color(0.6, 0.1, 0.5, 1), Color(0.9, 0.4, 0.05, 1), Color(0.1, 0.6, 0.7, 1), Color(0.9, 0.1, 0.1, 1)]
 	if tier >= 5:
 		body.color = Color(0.95, 0.15, 0.05, 1)
-		body.scale = Vector2(1.6, 1.6)
+		base_scale = Vector2(1.6, 1.6)
 		visor.color = Color(1, 0.1, 0.1, 1)
 	else:
 		body.color = colors[tier % colors.size()]
 		if tier >= 3:
-			body.scale = Vector2(1.25, 1.25)
+			base_scale = Vector2(1.25, 1.25)
 
 func setup(enemy_max_hp: int, enemy_speed: float, enemy_damage: int, reward: int) -> void:
 	max_hp = enemy_max_hp
@@ -44,9 +44,19 @@ func setup(enemy_max_hp: int, enemy_speed: float, enemy_damage: int, reward: int
 	credit_reward = reward
 	_update_hp_bar()
 
+var run_time: float = 0.0
+var base_scale: Vector2 = Vector2(1, 1)
+
 func _physics_process(delta: float) -> void:
 	if is_dead:
 		return
+	run_time += delta * 12.0
+	# Pixel-Laufanimation: abwechselnd hoch/runter + leichtes Squash
+	var bob = abs(sin(run_time)) * 4.0
+	$Body.position.y = -bob
+	$Visor.position.y = -10.0 - bob
+	var squash = 1.0 + sin(run_time) * 0.08
+	$Body.scale = base_scale * Vector2(1.0 / squash, squash)
 	var current_speed = speed
 	if slow_timer > 0.0:
 		slow_timer -= delta
