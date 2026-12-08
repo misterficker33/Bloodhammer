@@ -135,6 +135,8 @@ func _ready() -> void:
 	_update_ui()
 	_start_tutorial()
 
+var lightning_timer: float = 0.0
+
 func _process(delta: float) -> void:
 	# Windsturm-Animation: Sandpartikel bewegen sich nach links
 	var wind = $DefenseView/Battlefield/Wind
@@ -143,7 +145,24 @@ func _process(delta: float) -> void:
 		if p.offset_left < -20:
 			p.offset_left = 1300
 			p.offset_top = randf_range(60, 700)
+	# Roter Stern pulsiert
+	var star = $DefenseView/Battlefield/RedStar
+	star.color.a = 0.7 + sin(Time.get_ticks_msec() / 600.0) * 0.3
+	var s = 1.0 + sin(Time.get_ticks_msec() / 600.0) * 0.05
+	star.scale = Vector2(s, s)
+	# Gewitter: zufällige Blitze
+	lightning_timer -= delta
+	if lightning_timer <= 0:
+		lightning_timer = randf_range(2.0, 6.0)
+		_flash_lightning()
 	auto_save_timer += delta
+
+func _flash_lightning() -> void:
+	var bolt = $DefenseView/Battlefield/Lightning
+	bolt.color.a = 0.35
+	SFX.explosion()
+	var tween = bolt.create_tween()
+	tween.tween_property(bolt, "color:a", 0.0, 0.4)
 	if auto_save_timer >= 30.0:
 		auto_save_timer = 0.0
 		_do_save()

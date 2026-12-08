@@ -86,6 +86,11 @@ color = Color(0.32, 0.24, 0.14, 1)
 
 [node name="Wind" type="Node2D" parent="DefenseView/Battlefield"]
 
+[node name="Lightning" type="ColorRect" parent="DefenseView/Battlefield"]
+offset_right = 1280.0
+offset_bottom = 490.0
+color = Color(0.8, 0.7, 1.0, 0.0)
+
 [node name="Grid" type="Node2D" parent="DefenseView/Battlefield"]
 
 [node name="GameArea" type="Node2D" parent="DefenseView"]
