@@ -100,6 +100,13 @@ func _ready() -> void:
 	_update_ui()
 
 func _process(delta: float) -> void:
+	# Windsturm-Animation: Sandpartikel bewegen sich nach links
+	var wind = $DefenseView/Battlefield/Wind
+	for p in wind.get_children():
+		p.offset_left -= p.get_meta("wind_speed") * delta
+		if p.offset_left < -20:
+			p.offset_left = 1300
+			p.offset_top = randf_range(60, 700)
 	auto_save_timer += delta
 	if auto_save_timer >= 30.0:
 		auto_save_timer = 0.0
@@ -185,6 +192,17 @@ func _build_battlefield() -> void:
 			win.offset_bottom = win.offset_top + 8
 			skyline.add_child(win)
 		x += w + randf_range(4, 20)
+	# Wüsten-Windsturm: Sandpartikel, die von rechts nach links wehen
+	var wind = $DefenseView/Battlefield/Wind
+	for i in range(50):
+		var p = ColorRect.new()
+		p.color = Color(0.75, 0.6, 0.35, randf_range(0.2, 0.6))
+		p.offset_left = randf_range(0, 1280)
+		p.offset_top = randf_range(60, 700)
+		p.offset_right = p.offset_left + randf_range(4, 14)
+		p.offset_bottom = p.offset_top + 1.5
+		p.set_meta("wind_speed", randf_range(150, 350))
+		wind.add_child(p)
 	var grid = $DefenseView/Battlefield/Grid
 	for i in range(9):
 		var hl = ColorRect.new()
