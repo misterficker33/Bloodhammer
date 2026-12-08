@@ -231,6 +231,16 @@ func _build_placement_fields() -> void:
 		lbl.horizontal_alignment = 1
 		field_layer.add_child(lbl)
 
+func _build_clouds() -> void:
+	var clouds = $DefenseView/Battlefield/Clouds
+	for i in range(6):
+		var c = ColorRect.new()
+		c.color = Color(0.08, 0.05, 0.14, randf_range(0.5, 0.8))
+		c.size = Vector2(randf_range(150, 320), randf_range(40, 80))
+		c.position = Vector2(randf_range(0, 1300), randf_range(20, 200))
+		c.set_meta("cloud_speed", randf_range(8, 20))
+		clouds.add_child(c)
+
 func get_free_field() -> Vector2:
 	for f in troop_fields:
 		if not occupied_fields.has(f):
@@ -272,6 +282,14 @@ func _build_battlefield() -> void:
 			win.offset_bottom = win.offset_top + 8
 			skyline.add_child(win)
 		x += w + randf_range(4, 20)
+	# Gewitterwolken ziehen langsam vorbei
+	var clouds = $DefenseView/Battlefield/Clouds
+	for c in clouds.get_children():
+		c.position.x -= c.get_meta("cloud_speed") * delta
+		if c.position.x < -c.size.x:
+			c.position.x = 1300 + randf_range(0, 200)
+			c.position.y = randf_range(20, 200)
+	_build_clouds()
 	# Wüsten-Windsturm: Sandpartikel, die von rechts nach links wehen
 	var wind = $DefenseView/Battlefield/Wind
 	for i in range(50):
