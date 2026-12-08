@@ -160,6 +160,10 @@ func _process(delta: float) -> void:
 		if p.offset_left < -20:
 			p.offset_left = 1300
 			p.offset_top = randf_range(60, 700)
+	# Nebel driftet langsam nach links (einsame, düstere Atmosphäre)
+	var fog = $DefenseView/Battlefield/Fog
+	fog.position.x = fmod(fog.position.x - 12.0 * delta, 200.0) - 100.0
+	fog.color.a = 0.3 + sin(Time.get_ticks_msec() / 2000.0) * 0.08
 	# Gewitter: zufällige Blitze
 	lightning_timer -= delta
 	if lightning_timer <= 0:
