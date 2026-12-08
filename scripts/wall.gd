@@ -84,13 +84,28 @@ func _add_neon_line(points: Array, color: Color, width: float = 3.0) -> Line2D:
 	return line
 
 func _build_sandbags() -> void:
-	# Level 1: sand heap / sandbags
+	# Level 1: sand wall + shelter (hut) behind it
+	_add_shelter()
 	for row in range(4):
 		var off = (row % 2) * 8.0
 		for i in range(4):
 			_add_rect(visuals, -40 + i * 18 + off, -20 - row * 16, 16, 14, Color(0.55, 0.45, 0.28, 1))
 	_add_neon_line([Vector2(-40, -84), Vector2(34, -84)], Color(1, 0.8, 0.4, 0.6), 2.0)
 	_add_flag()
+
+func _add_shelter() -> void:
+	# Simple hut/shelter behind the wall (left side)
+	var hut = Polygon2D.new()
+	hut.polygon = PackedVector2Array(Vector2(-110, 0), Vector2(-110, -50), Vector2(-75, -80), Vector2(-40, -50), Vector2(-40, 0))
+	hut.color = Color(0.4, 0.3, 0.18, 1)
+	visuals.add_child(hut)
+	var door = ColorRect.new()
+	door.offset_left = -85
+	door.offset_top = -30
+	door.offset_right = -65
+	door.offset_bottom = 0
+	door.color = Color(0.15, 0.1, 0.06, 1)
+	visuals.add_child(door)
 
 func _build_wood() -> void:
 	# Level 2: wooden palisade
