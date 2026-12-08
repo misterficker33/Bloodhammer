@@ -95,6 +95,24 @@ static func unlock(t: String) -> bool:
 static func get_ability(t: String) -> String:
 	return types.get(t, {}).get("ability", "none")
 
+static func get_skill_name(t: String) -> String:
+	_init_types()
+	var lvl = levels.get(t, 1)
+	if lvl >= 10:
+		return "Mastery (Milestone)"
+	elif lvl >= 5:
+		return "Verstärkte Fähigkeit"
+	return "—"
+
+static func get_skill_multiplier(t: String) -> float:
+	_init_types()
+	var lvl = levels.get(t, 1)
+	if lvl >= 10:
+		return 2.0
+	elif lvl >= 5:
+		return 1.5
+	return 1.0
+
 static func get_stats(t: String, bonus_dmg: int = 0, cd_mult: float = 1.0) -> Dictionary:
 	_init_types()
 	var base = types[t]

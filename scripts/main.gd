@@ -221,7 +221,7 @@ func _refresh_troop_buttons() -> void:
 		var btn: Button = troop_buttons[t]
 		var info = TroopTypes.types[t]
 		if TroopTypes.is_unlocked(t):
-			btn.text = "%s Lv.%d%s" % [info["name"], TroopTypes.levels[t], " ✓" if t == selected_troop else ""]
+			btn.text = "%s Lv.%d | Skill: %s%s" % [info["name"], TroopTypes.levels[t], TroopTypes.get_skill_name(t), " ✓" if t == selected_troop else ""]
 			btn.disabled = t == selected_troop
 		else:
 			btn.text = "🔒 %s (%d ⚡)" % [info["name"], info["unlock_cost"]]
