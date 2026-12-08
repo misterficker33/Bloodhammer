@@ -134,6 +134,7 @@ func _ready() -> void:
 	_try_auto_load()
 	_update_ui()
 	_start_tutorial()
+	_pulse_red_star()
 
 var lightning_timer: float = 0.0
 
@@ -145,17 +146,26 @@ func _process(delta: float) -> void:
 		if p.offset_left < -20:
 			p.offset_left = 1300
 			p.offset_top = randf_range(60, 700)
-	# Roter Stern pulsiert
-	var star = $DefenseView/Battlefield/RedStar
-	star.color.a = 0.7 + sin(Time.get_ticks_msec() / 600.0) * 0.3
-	var s = 1.0 + sin(Time.get_ticks_msec() / 600.0) * 0.05
-	star.scale = Vector2(s, s)
 	# Gewitter: zufällige Blitze
 	lightning_timer -= delta
 	if lightning_timer <= 0:
 		lightning_timer = randf_range(2.0, 6.0)
 		_flash_lightning()
 	auto_save_timer += delta
+	if auto_save_timer >= 30.0:
+		auto_save_timer = 0.0
+		_do_save()
+
+func _pulse_red_star() -> void:
+	# Eleganter Puls per Tween-Loop: Stern + Glow skalieren weich auf/ab
+	var star = $DefenseView/Battlefield/RedStar
+	var glow = $DefenseView/Battlefield/RedStarGlow
+	var tween = create_tween().set_loops()
+	tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_property(star, "scale", Vector2(1.08, 1.08), 1.2)
+	tween.parallel().tween_property(glow, "color:a", 0.3, 1.2)
+	tween.tween_property(star, "scale", Vector2(1.0, 1.0), 1.2)
+	tween.parallel().tween_property(glow, "color:a", 0.12, 1.2)
 
 func _flash_lightning() -> void:
 	var bolt = $DefenseView/Battlefield/Lightning
@@ -163,9 +173,6 @@ func _flash_lightning() -> void:
 	SFX.explosion()
 	var tween = bolt.create_tween()
 	tween.tween_property(bolt, "color:a", 0.0, 0.4)
-	if auto_save_timer >= 30.0:
-		auto_save_timer = 0.0
-		_do_save()
 
 func _switch_view(view: String) -> void:
 	current_view = view
