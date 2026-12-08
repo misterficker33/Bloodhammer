@@ -373,7 +373,29 @@ func _on_wave_started(wave_number: int) -> void:
 	if wave_spawner.is_boss_wave(wave_number):
 		VFX.screen_shake(12.0, 0.6)
 		SFX.explosion()
+	_show_wave_banner(wave_number)
 	_update_ui()
+
+func _show_wave_banner(wave_number: int) -> void:
+	var banner = Label.new()
+	var text = "🌊 WELLE %d" % wave_number
+	if wave_spawner.is_boss_wave(wave_number):
+		text = "👹 BOSS-WELLE %d!" % wave_number
+	elif wave_number == 1:
+		text = "🌊 WELLE 1 — Verteidige die Mauer!"
+	elif wave_number == 2:
+		text = "🌊 WELLE 2 —Nutze deine 2 Starttruppen!"
+	banner.text = text
+	banner.add_theme_font_size_override("font_size", 48)
+	banner.add_theme_color_override("font_color", Color(1, 0.3, 0.3, 1) if wave_spawner.is_boss_wave(wave_number) else Color(0.4, 0.8, 1.0, 1))
+	$UI.add_child(banner)
+	banner.position = Vector2(440, 250)
+	banner.modulate.a = 0.0
+	var tween = banner.create_tween()
+	tween.tween_property(banner, "modulate:a", 1.0, 0.3)
+	tween.tween_interval(1.2)
+	tween.tween_property(banner, "modulate:a", 0.0, 0.5)
+	tween.tween_callback(banner.queue_free)
 
 func _on_wave_cleared(_wave_number: int) -> void:
 	start_wave_button.disabled = false
