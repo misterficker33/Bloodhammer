@@ -34,3 +34,15 @@ Shelter links, 4 Turret-Zonen, 3 Truppenfelder, Sandmauer, 2×3 Felder vorne.
 
 ## 1.4 Erste Wellen
 Monster von rechts, HP = 5 + 3×Welle, Mauer hält / Game Over.
+
+### 🗺️ Tutorial-Map im Detail (Wellen 1–5)
+
+| Welle | Banner-Text | Gegner | HP | Speed | DMG | Reward | Besonderheit |
+|-------|-------------|--------|-----|-------|-----|--------|--------------|
+| 1 | „Keule/Nahkampf: hoher Schaden, kurze Reichweite!" | 3 Monster | 8 | 33 | 7 | 6 | Auto-Start, direkt nach Klassenwahl |
+| 2 | „Fernkampf: große Reichweite, sicher!" | 4 Monster | 11 | 36 | 9 | 7 | – |
+| 3 | „Türme (🔧) platzieren!" | 5 Monster | 14 | 39 | 11 | 8 | Turret-Button freigeschaltet |
+| 4 | „Upgrades & Shop (Tabs oben)!" | 6 Monster | 17 | 42 | 13 | 9 | – |
+| 5 | „👹 MINI-BOSS!" | 1 Mini-Boss | 80 | 20 | 30 | 100 | 2× groß, rot glühend |
+
+**Ablauf:** Klassenwahl → direkt Welle 1 (auto) → Banner pro Welle → nach Welle 5 normales Spiel (Boss alle 10).
