@@ -61,6 +61,8 @@ func _build_visuals() -> void:
 		3: _build_stone()
 		4: _build_metal()
 		5: _build_cyber()
+	if level >= 5:
+		_add_spikes()
 
 func _add_rect(parent: Node2D, x: float, y: float, w: float, h: float, color: Color) -> ColorRect:
 	var r = ColorRect.new()
@@ -131,6 +133,26 @@ func _build_cyber() -> void:
 	_add_neon_line([Vector2(-44, -376), Vector2(44, -376)], Color(1, 0.2, 0.2, 1), 3.0)
 	_add_neon_line([Vector2(-30, -320), Vector2(30, -320)], Color(0.2, 0.9, 1.0, 0.8), 2.0)
 	_add_flag()
+
+func _add_spikes() -> void:
+	# Nagelbrett: spikes in front of the wall, damage enemies on reach
+	var spike_rows = 2 if level >= 10 else 1
+	for row in range(spike_rows):
+		for i in range(5):
+			var spike = Polygon2D.new()
+			var base_y = 10.0 + row * 14.0
+			var x = 6.0 + i * 10.0
+			spike.polygon = PackedVector2Array(Vector2(x, base_y), Vector2(x + 4, base_y - 16), Vector2(x + 8, base_y))
+			spike.color = Color(0.75, 0.75, 0.8, 1) if level >= 10 else Color(0.5, 0.45, 0.4, 1)
+			visuals.add_child(spike)
+
+func spike_damage() -> int:
+	# Nagelbrett damage when enemies reach the wall
+	if level >= 10:
+		return 60
+	elif level >= 5:
+		return 25
+	return 0
 
 func _add_flag() -> void:
 	_add_rect(visuals, -17, -440, 4, 100, Color(0.6, 0.6, 0.65, 1))

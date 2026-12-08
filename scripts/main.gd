@@ -312,7 +312,7 @@ func _on_enemy_died(enemy: Enemy) -> void:
 	_check_wave_cleared()
 
 func _on_enemy_reached_wall(enemy: Enemy) -> void:
-	wall.take_damage(enemy.damage_to_wall)
+	wall.take_damage(enemy.damage_to_wall + wall.spike_damage())
 	_check_wave_cleared()
 
 func _check_wave_cleared() -> void:
