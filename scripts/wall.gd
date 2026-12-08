@@ -191,7 +191,8 @@ func place_defender(slot_index: int, defender: Defender) -> bool:
 		return false
 	slots[slot_index] = defender
 	add_child(defender)
-	defender.position = Vector2(0, -40 - slot_index * 60)
+	# Truppen stehen HINTER der Mauer (in der Festung), schießen über sie hinweg
+	defender.position = Vector2(-55, -40 - slot_index * 55)
 	return true
 
 func take_damage(amount: int) -> void:
