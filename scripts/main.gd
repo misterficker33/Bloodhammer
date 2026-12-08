@@ -60,6 +60,8 @@ func _ready() -> void:
 	_build_battlefield()
 	troop_fields = troop_fields_back + troop_fields_front
 	_build_placement_fields()
+	# Klasse von class_select übernehmen (über Autoload-Alternative: statischer Holder)
+	game_manager.player_class = ClassSelectHolder.chosen_class
 	game_manager.credits_changed.connect(_on_credits_changed)
 	game_manager.wave_started.connect(_on_wave_started)
 	game_manager.wave_cleared.connect(_on_wave_cleared)
@@ -385,7 +387,7 @@ func _on_enemy_died(enemy: Enemy) -> void:
 	_check_wave_cleared()
 
 func _on_enemy_reached_wall(enemy: Enemy) -> void:
-	wall.take_damage(enemy.damage_to_wall + wall.spike_damage())
+	wall.take_damage(int((enemy.damage_to_wall + wall.spike_damage()) * game_manager.get_wall_damage_multiplier()))
 	_check_wave_cleared()
 
 func _check_wave_cleared() -> void:
@@ -415,7 +417,7 @@ func _place_defender() -> void:
 		return
 	var stats = TroopTypes.get_stats(selected_troop, upgrade_manager.get_damage_bonus() + prestige_manager.get_essence_bonus_damage(), upgrade_manager.get_cooldown_multiplier() * shop_manager.get_cooldown_multiplier())
 	var defender: Defender = defender_scene.instantiate()
-	defender.setup(int(stats["dmg"] * shop_manager.get_damage_multiplier()), stats["range"], stats["cd"], stats["color"], selected_troop, wall.level)
+	defender.setup(int(stats["dmg"] * shop_manager.get_damage_multiplier() * game_manager.get_class_damage_multiplier(selected_troop)), stats["range"], stats["cd"], stats["color"], selected_troop, wall.level)
 	$DefenseView/GameArea.add_child(defender)
 	defender.global_position = field
 	occupied_fields[field] = defender

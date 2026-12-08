@@ -17,6 +17,7 @@ var current_wave: int = 0
 var game_time: float = 0.0
 var is_game_over: bool = false
 var defender_cost: int = 0
+var player_class: String = ""
 
 func _ready() -> void:
 	credits = starting_credits
@@ -61,6 +62,16 @@ func buy_defender() -> bool:
 func end_game() -> void:
 	is_game_over = true
 	game_over.emit()
+
+func get_class_damage_multiplier(troop_type: String) -> float:
+	match player_class:
+		"rifle": return 1.5 if troop_type == "rifle" else 1.0
+		"partisan": return 1.5 if troop_type == "partisan" else 1.0
+		"melee": return 1.5 if troop_type == "melee" else 1.0
+	return 1.0
+
+func get_wall_damage_multiplier() -> float:
+	return 0.75 if player_class == "melee" else 1.0
 
 func apply_loaded_state(data: Dictionary) -> void:
 	credits = data.get("credits", starting_credits)
