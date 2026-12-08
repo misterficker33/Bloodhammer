@@ -49,7 +49,9 @@ func _play_upgrade_effect() -> void:
 	tween.tween_property(visuals, "scale", Vector2(1.0, 1.0), 0.25)
 
 func _visual_tier() -> int:
-	# 5 visual stages across 1000 levels: every 200 levels a new look
+	# Early game: new look every 5 levels up to 25; afterwards every 200 levels
+	if level <= 25:
+		return mini(5, 1 + (level - 1) / 5)
 	return mini(5, 1 + (level - 1) / 200)
 
 func _build_visuals() -> void:
