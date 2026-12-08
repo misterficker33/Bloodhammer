@@ -43,6 +43,14 @@ func _on_island_clicked(island: Island) -> void:
 		return
 	if game_manager.spend_credits(island.conquest_cost):
 		island.start_conquest()
+		var won = island.resolve_battle(island.conquest_cost)
+		if not won:
+			# Lost: island stays hostile, refund half
+			game_manager.add_credits(int(island.conquest_cost * 0.5))
+			island.is_being_conquered = false
+			island.conquest_progress = 0.0
+			island.progress_bar.visible = false
+			island._update_visuals()
 
 func _on_island_conquered(island: Island) -> void:
 	_update_tribute()

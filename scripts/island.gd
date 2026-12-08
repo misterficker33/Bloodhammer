@@ -45,6 +45,12 @@ func start_conquest() -> void:
 	progress_bar.visible = true
 	_update_visuals()
 
+func resolve_battle(attack_power: int) -> bool:
+	# Defender strength scales with island cost; attack power = credits spent
+	var defense = conquest_cost * 2
+	var roll = attack_power + randf_range(0, attack_power * 0.5)
+	return roll >= defense
+
 func _complete_conquest() -> void:
 	is_conquered = true
 	is_being_conquered = false
