@@ -55,6 +55,7 @@ func _visual_tier() -> int:
 func _build_visuals() -> void:
 	for child in visuals.get_children():
 		child.queue_free()
+	_add_shelter()
 	match _visual_tier():
 		1: _build_sandbags()
 		2: _build_wood()
@@ -84,8 +85,7 @@ func _add_neon_line(points: Array, color: Color, width: float = 3.0) -> Line2D:
 	return line
 
 func _build_sandbags() -> void:
-	# Level 1: sand wall + shelter (hut) behind it
-	_add_shelter()
+	# Level 1: sand wall (shelter is drawn separately in _build_visuals)
 	for row in range(4):
 		var off = (row % 2) * 8.0
 		for i in range(4):
