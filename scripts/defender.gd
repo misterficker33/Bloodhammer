@@ -102,11 +102,10 @@ func setup(dmg: int, rng: float, cd: float, color: Color = Color(0.2, 0.6, 1.0),
 	attack_cooldown = cd
 	troop_type = t_type
 	ability = TroopTypes.get_ability(t_type)
-	var era = era_for_wall_level(wall_level)
 	if head:
-		head.color = era["head"]
+		head.color = color
 	var base = get_node_or_null("Base") as Polygon2D
 	if base:
-		base.color = era["body"]
+		base.color = Color(0.25, 0.27, 0.35, 1)
 	if icon:
-		icon.text = era["icon"]
+		icon.text = TROOP_ICONS.get(t_type, "🔫")

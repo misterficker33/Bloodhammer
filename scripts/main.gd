@@ -279,11 +279,7 @@ func _on_wall_upgrade_pressed() -> void:
 		SFX.upgrade()
 		_update_ui()
 
-func _on_wall_level_changed(new_level: int) -> void:
-	# Re-skin all defenders to match the new era
-	for slot in wall.slots:
-		if slot != null:
-			slot.setup(slot.attack_damage, slot.attack_range, slot.attack_cooldown, Color(1, 1, 1), slot.troop_type, new_level)
+func _on_wall_level_changed(_new_level: int) -> void:
 	_update_ui()
 
 # --- Upgrades ---
