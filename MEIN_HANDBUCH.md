@@ -46,3 +46,16 @@ Monster von rechts, HP = 5 + 3×Welle, Mauer hält / Game Over.
 | 5 | „👹 MINI-BOSS!" | 1 Mini-Boss | 80 | 20 | 30 | 100 | 2× groß, rot glühend |
 
 **Ablauf:** Klassenwahl → direkt Welle 1 (auto) → Banner pro Welle → nach Welle 5 normales Spiel (Boss alle 10).
+
+### 🗺️ Inselkarte-Design (Tab „🗺 Inseln")
+5 Inseln von billig/schwach nach teuer/stark, von links nach rechts aufsteigend:
+
+| # | Insel | Position | Kosten | Tribute/s |
+|---|-------|----------|--------|-----------|
+| 1 | Data Mine Alpha | (300, 200) | 100 | 2 |
+| 2 | Server Farm Beta | (600, 350) | 250 | 4 |
+| 3 | Ad Spire Gamma | (900, 200) | 500 | 7 |
+| 4 | Cloud Bastion | (450, 500) | 1000 | 12 |
+| 5 | The Core | (1000, 500) | 2500 | 25 |
+
+**Kampf:** Klick = Angriff (Credits als Stärke), Siegchance steigt mit Einsatz, Niederlage = 50% Rückerstattung. Eroberte Inseln zahlen dauerhaften Tribute.
