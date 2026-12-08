@@ -138,6 +138,17 @@ func _ready() -> void:
 	# Direkt in die erste Welle werfen (beim ersten Start)
 	if game_manager.current_wave == 0 and not save_manager.has_save():
 		game_manager.start_next_wave()
+	_play_intro_animation()
+
+func _play_intro_animation() -> void:
+	# Tutorial-Intro: langsamer Zoom von 1.15 → 1.0 + Fade-in
+	var area = $DefenseView/GameArea
+	area.scale = Vector2(1.15, 1.15)
+	area.modulate.a = 0.0
+	var tween = create_tween()
+	tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(area, "scale", Vector2(1.0, 1.0), 1.5)
+	tween.parallel().tween_property(area, "modulate:a", 1.0, 1.0)
 
 var lightning_timer: float = 0.0
 
