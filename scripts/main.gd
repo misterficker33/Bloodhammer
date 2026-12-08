@@ -485,7 +485,11 @@ func _do_load() -> void:
 	var data = save_manager.load_game()
 	if data.is_empty():
 		return
+	var offline = save_manager.get_offline_earnings(data, game_manager.credits_per_second)
 	game_manager.apply_loaded_state(data)
+	if offline > 0:
+		game_manager.add_credits(offline)
+		_show_offline_popup(offline)
 	upgrade_manager.load_data(data.get("upgrades", {}))
 	if data.has("prestige"):
 		prestige_manager.load_data(data["prestige"])
@@ -497,6 +501,18 @@ func _do_load() -> void:
 	_refresh_shop_buttons()
 	_refresh_troop_buttons()
 	_update_ui()
+
+func _show_offline_popup(amount: int) -> void:
+	var lbl = Label.new()
+	lbl.text = "💤 Willkommen zurück! +%d ⚡ offline verdient" % amount
+	lbl.add_theme_font_size_override("font_size", 24)
+	lbl.add_theme_color_override("font_color", Color(0.5, 0.9, 1.0, 1))
+	$UI.add_child(lbl)
+	lbl.position = Vector2(340, 300)
+	var tween = lbl.create_tween()
+	tween.tween_interval(3.0)
+	tween.tween_property(lbl, "modulate:a", 0.0, 0.5)
+	tween.tween_callback(lbl.queue_free)
 
 func _try_auto_load() -> void:
 	if save_manager.has_save():
