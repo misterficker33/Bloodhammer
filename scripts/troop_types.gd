@@ -123,6 +123,11 @@ static func get_stats(t: String, bonus_dmg: int = 0, cd_mult: float = 1.0) -> Di
 	if t == "melee" and lvl >= 10:
 		dmg = int(dmg * 3.0)
 		icon = "🪓"
+	# Ab Level 20: kommunistischer Kreuzritter
+	if lvl >= 20:
+		icon = "🛡️"
+		base = base.duplicate()
+		base["color"] = Color(0.85, 0.05, 0.05, 1)
 	return {
 		"dmg": dmg,
 		"cd": base["base_cd"] * cd_mult,
