@@ -42,7 +42,7 @@ func is_boss_wave(wave_number: int) -> bool:
 func spawn_enemy() -> void:
 	var enemy: Enemy = enemy_scene.instantiate()
 	var boss = is_boss_wave(current_wave)
-	var hp = (200 + current_wave * 60) if boss else (20 + current_wave * 10)
+	var hp = (200 + current_wave * 60) if boss else (5 + current_wave * 3)
 	var speed = (15.0) if boss else (30.0 + current_wave * 3.0)
 	var dmg = (50 + current_wave * 5) if boss else (5 + current_wave * 2)
 	var reward = (200 + current_wave * 20) if boss else (5 + current_wave)
