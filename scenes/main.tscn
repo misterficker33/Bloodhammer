@@ -59,16 +59,23 @@ grow_vertical = 2
 [node name="Sky" type="ColorRect" parent="DefenseView/Battlefield"]
 offset_right = 1280.0
 offset_bottom = 480.0
-color = Color(0.02, 0.03, 0.08, 1)
+color = Color(0.05, 0.02, 0.1, 1)
 
 [node name="Stars" type="Node2D" parent="DefenseView/Battlefield"]
 
-[node name="Moon" type="ColorRect" parent="DefenseView/Battlefield"]
-offset_left = 1050.0
-offset_top = 60.0
-offset_right = 1110.0
-offset_bottom = 120.0
-color = Color(0.9, 0.2, 0.2, 0.8)
+[node name="RedStarGlow" type="ColorRect" parent="DefenseView/Battlefield"]
+offset_left = 20.0
+offset_top = 0.0
+offset_right = 260.0
+offset_bottom = 240.0
+color = Color(0.95, 0.1, 0.1, 0.15)
+
+[node name="RedStar" type="ColorRect" parent="DefenseView/Battlefield"]
+offset_left = 60.0
+offset_top = 40.0
+offset_right = 220.0
+offset_bottom = 200.0
+color = Color(0.95, 0.1, 0.1, 0.9)
 
 [node name="Skyline" type="Node2D" parent="DefenseView/Battlefield"]
 
@@ -76,20 +83,59 @@ color = Color(0.9, 0.2, 0.2, 0.8)
 offset_top = 470.0
 offset_right = 1280.0
 offset_bottom = 490.0
-color = Color(1, 0.1, 0.2, 0.35)
+color = Color(0.6, 0.1, 0.5, 0.4)
 
 [node name="Ground" type="ColorRect" parent="DefenseView/Battlefield"]
 offset_top = 490.0
 offset_right = 1280.0
 offset_bottom = 720.0
-color = Color(0.05, 0.05, 0.09, 1)
+color = Color(0.16, 0.12, 0.07, 1)
+
+[node name="Fog" type="ColorRect" parent="DefenseView/Battlefield"]
+offset_top = 430.0
+offset_right = 1280.0
+offset_bottom = 520.0
+color = Color(0.1, 0.06, 0.14, 0.35)
+
+[node name="VignetteTop" type="ColorRect" parent="DefenseView/Battlefield"]
+offset_right = 1280.0
+offset_bottom = 120.0
+color = Color(0, 0, 0, 0.55)
+
+[node name="VignetteBottom" type="ColorRect" parent="DefenseView/Battlefield"]
+offset_top = 600.0
+offset_right = 1280.0
+offset_bottom = 720.0
+color = Color(0, 0, 0, 0.55)
+
+[node name="VignetteLeft" type="ColorRect" parent="DefenseView/Battlefield"]
+offset_right = 140.0
+offset_bottom = 720.0
+color = Color(0, 0, 0, 0.5)
+
+[node name="VignetteRight" type="ColorRect" parent="DefenseView/Battlefield"]
+offset_left = 1140.0
+offset_right = 1280.0
+offset_bottom = 720.0
+color = Color(0, 0, 0, 0.5)
+
+[node name="Clouds" type="Node2D" parent="DefenseView/Battlefield"]
+
+[node name="Wind" type="Node2D" parent="DefenseView/Battlefield"]
+
+[node name="Lightning" type="ColorRect" parent="DefenseView/Battlefield"]
+offset_right = 1280.0
+offset_bottom = 490.0
+color = Color(0.8, 0.7, 1.0, 0.0)
 
 [node name="Grid" type="Node2D" parent="DefenseView/Battlefield"]
 
 [node name="GameArea" type="Node2D" parent="DefenseView"]
 
 [node name="Wall" parent="DefenseView/GameArea" instance=ExtResource("8_wall")]
-position = Vector2(80, 360)
+position = Vector2(380, 360)
+
+[node name="PlacementFields" type="Node2D" parent="DefenseView"]
 
 [node name="TroopPanel" type="PanelContainer" parent="DefenseView"]
 layout_mode = 1
@@ -113,6 +159,11 @@ theme_override_font_sizes/font_size = 16
 [node name="PlaceButton" type="Button" parent="DefenseView/TroopPanel"]
 layout_mode = 2
 text = "➕ Platzieren"
+theme_override_font_sizes/font_size = 16
+
+[node name="TurretButton" type="Button" parent="DefenseView/TroopPanel"]
+layout_mode = 2
+text = "🔧 Turret (150 ⚡)"
 theme_override_font_sizes/font_size = 16
 
 [node name="IslandMap" parent="." instance=ExtResource("9_map")]

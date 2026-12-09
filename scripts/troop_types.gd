@@ -9,15 +9,25 @@ static var types: Dictionary = {
 		"unlock_cost": 0, "base_dmg": 8, "base_cd": 0.8, "range": 220.0,
 		"color": Color(0.3, 0.7, 1.0), "ability": "none",
 	},
+	"spear": {
+		"name": "🏹 Speerwerfer", "desc": "Starter-Fernkampf (primitiv): mittlere Reichweite, solider Schaden",
+		"unlock_cost": 0, "base_dmg": 16, "base_cd": 1.1, "range": 260.0,
+		"color": Color(0.7, 0.5, 0.3), "ability": "none",
+	},
 	"partisan": {
-		"name": "🧨 Partisan", "desc": "Molotov: kurze Reichweite, hoher Schaden",
-		"unlock_cost": 0, "base_dmg": 20, "base_cd": 1.6, "range": 140.0,
+		"name": "🧨 Partisan", "desc": "Molotov: kurze Reichweite, hoher Schaden (später freischaltbar)",
+		"unlock_cost": 150, "base_dmg": 20, "base_cd": 1.6, "range": 140.0,
 		"color": Color(1.0, 0.6, 0.2), "ability": "none",
 	},
 	"melee": {
-		"name": "⚔️ Nahkämpfer", "desc": "Starter-Melee: sehr kurze Reichweite, sehr hoher Schaden, blockt Gegner",
-		"unlock_cost": 0, "base_dmg": 40, "base_cd": 1.2, "range": 70.0,
-		"color": Color(0.8, 0.3, 0.3), "ability": "melee",
+		"name": "⚔️ Keulenmann", "desc": "Level 1: nur Fell + Keule, 3 Schaden pro Hit, alle 3s",
+		"unlock_cost": 0, "base_dmg": 3, "base_cd": 3.0, "range": 70.0,
+		"color": Color(0.45, 0.35, 0.25, 1), "ability": "melee",
+	},
+	"stone": {
+		"name": "🪨 Steinwerfer", "desc": "Starter-Fernkampf: große Reichweite, mittlerer Schaden",
+		"unlock_cost": 0, "base_dmg": 14, "base_cd": 1.0, "range": 320.0,
+		"color": Color(0.6, 0.6, 0.65), "ability": "none",
 	},
 	# --- 8 UNLOCKABLES ---
 	"laser": {
@@ -85,15 +95,45 @@ static func unlock(t: String) -> bool:
 static func get_ability(t: String) -> String:
 	return types.get(t, {}).get("ability", "none")
 
+static func get_skill_name(t: String) -> String:
+	_init_types()
+	var lvl = levels.get(t, 1)
+	if lvl >= 10:
+		return "Mastery (Milestone)"
+	elif lvl >= 5:
+		return "Verstärkte Fähigkeit"
+	return "—"
+
+static func get_skill_multiplier(t: String) -> float:
+	_init_types()
+	var lvl = levels.get(t, 1)
+	if lvl >= 10:
+		return 2.0
+	elif lvl >= 5:
+		return 1.5
+	return 1.0
+
 static func get_stats(t: String, bonus_dmg: int = 0, cd_mult: float = 1.0) -> Dictionary:
 	_init_types()
 	var base = types[t]
 	var lvl = levels.get(t, 1)
+	var dmg = int(base["base_dmg"] * (1.0 + 0.25 * (lvl - 1))) + bonus_dmg
+	var icon = ""
+	# Milestone: Keulenmann bekommt ab Level 10 die Nagelkeule
+	if t == "melee" and lvl >= 10:
+		dmg = int(dmg * 3.0)
+		icon = "🪓"
+	# Ab Level 20: kommunistischer Kreuzritter
+	if lvl >= 20:
+		icon = "🛡️"
+		base = base.duplicate()
+		base["color"] = Color(0.85, 0.05, 0.05, 1)
 	return {
-		"dmg": int(base["base_dmg"] * (1.0 + 0.25 * (lvl - 1))) + bonus_dmg,
+		"dmg": dmg,
 		"cd": base["base_cd"] * cd_mult,
 		"range": base["range"],
 		"color": base["color"],
+		"milestone_icon": icon,
 	}
 
 static func level_up_cost(t: String) -> int:

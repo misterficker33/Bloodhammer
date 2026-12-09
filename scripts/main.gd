@@ -31,22 +31,76 @@ extends Control
 @onready var troop_container: HBoxContainer = $DefenseView/TroopPanel/TroopContainer
 @onready var level_up_button: Button = $DefenseView/TroopPanel/LevelUpButton
 @onready var place_button: Button = $DefenseView/TroopPanel/PlaceButton
+@onready var turret_button: Button = $DefenseView/TroopPanel/TurretButton
 @onready var wall_upgrade_button: Button = $UI/BottomBar/WallUpgradeButton
 
 var defender_scene: PackedScene
 var current_view: String = "defense"
+
+# 2D layout: shelter left, 4 turret zones behind, 3 troop fields, sand wall, 2x3 front fields
+var turret_zones: Array = [Vector2(120, 150), Vector2(180, 150), Vector2(240, 150), Vector2(300, 150)]
+var troop_fields_back: Array = [Vector2(140, 320), Vector2(200, 320), Vector2(260, 320)]
+var troop_fields_front: Array = [Vector2(440, 280), Vector2(500, 280), Vector2(560, 280), Vector2(440, 440), Vector2(500, 440), Vector2(560, 440)]
+var troop_fields: Array = []
+var occupied_fields: Dictionary = {}
+var occupied_turrets: Dictionary = {}
+var turret_scene: PackedScene
 var selected_troop: String = "rifle"
 var upgrade_buttons: Dictionary = {}
 var shop_buttons: Dictionary = {}
 var troop_buttons: Dictionary = {}
 var auto_save_timer: float = 0.0
 
+var tutorial_step: int = 0
+
+func _start_tutorial() -> void:
+	if save_manager.has_save():
+		return
+	_show_tutorial_hint(0)
+
+func _show_tutorial_hint(step: int) -> void:
+	var texts = [
+		"👋 Willkommen! Deine Truppen stehen auf den cyan Feldern.\nPlatziere mehr mit ➕ (unten) und starte dann die Welle!",
+		"🌊 Monster kommen von rechts! Türme (🔧) sind stark, aber teuer.\nUpgrades & Shop findest du oben in den Tabs.",
+		"🗺️ Erobere Inseln für dauerhafte Tribute. Viel Erfolg, Genosse! ☭",
+	]
+	if step >= texts.size():
+		return
+	tutorial_step = step
+	var lbl = Label.new()
+	lbl.text = texts[step]
+	lbl.add_theme_font_size_override("font_size", 18)
+	lbl.add_theme_color_override("font_color", Color(1, 0.95, 0.6, 1))
+	lbl.custom_minimum_size = Vector2(500, 0)
+	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	$UI.add_child(lbl)
+	lbl.position = Vector2(390, 120)
+	lbl.name = "TutorialHint"
+	var btn = Button.new()
+	btn.text = "OK ➜"
+	btn.position = Vector2(600, 220)
+	btn.pressed.connect(func():
+		lbl.queue_free()
+		btn.queue_free()
+		_show_tutorial_hint(step + 1)
+	)
+	$UI.add_child(btn)
+
 func _ready() -> void:
 	defender_scene = preload("res://scenes/defender.tscn")
+	turret_scene = preload("res://scenes/defender.tscn")  # turrets reuse defender logic with big stats
 	VFX.setup_glow(self)
 	VFX.setup_camera(self)
 	SFX.setup(self)
 	_build_battlefield()
+	troop_fields = troop_fields_back + troop_fields_front
+	_build_placement_fields()
+	# Klasse = 2 Gratis-Starttruppen der gewählten Klasse
+	game_manager.player_class = ClassSelectHolder.chosen_class
+	if game_manager.player_class != "" and game_manager.current_wave == 0:
+		selected_troop = game_manager.player_class
+		for i in range(2):
+			_place_defender_free()
 	game_manager.credits_changed.connect(_on_credits_changed)
 	game_manager.wave_started.connect(_on_wave_started)
 	game_manager.wave_cleared.connect(_on_wave_cleared)
@@ -60,6 +114,7 @@ func _ready() -> void:
 	start_wave_button.pressed.connect(_on_start_wave_pressed)
 	level_up_button.pressed.connect(_on_level_up_pressed)
 	place_button.pressed.connect(_on_place_pressed)
+	turret_button.pressed.connect(_on_turret_pressed)
 	wall_upgrade_button.pressed.connect(_on_wall_upgrade_pressed)
 	wall.level_changed.connect(_on_wall_level_changed)
 	defense_tab.pressed.connect(func(): _switch_view("defense"))
@@ -78,12 +133,71 @@ func _ready() -> void:
 	_switch_view("defense")
 	_try_auto_load()
 	_update_ui()
+	_start_tutorial()
+	_pulse_red_star()
+	# Direkt in die erste Welle werfen (beim ersten Start)
+	if game_manager.current_wave == 0 and not save_manager.has_save():
+		game_manager.start_next_wave()
+	_play_intro_animation()
+
+func _play_intro_animation() -> void:
+	# Tutorial-Intro: langsamer Zoom von 1.15 → 1.0 + Fade-in
+	var area = $DefenseView/GameArea
+	area.scale = Vector2(1.15, 1.15)
+	area.modulate.a = 0.0
+	var tween = create_tween()
+	tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(area, "scale", Vector2(1.0, 1.0), 1.5)
+	tween.parallel().tween_property(area, "modulate:a", 1.0, 1.0)
+
+var lightning_timer: float = 0.0
 
 func _process(delta: float) -> void:
+	# Windsturm-Animation: Sandpartikel bewegen sich nach links
+	var wind = $DefenseView/Battlefield/Wind
+	for p in wind.get_children():
+		p.offset_left -= p.get_meta("wind_speed") * delta
+		if p.offset_left < -20:
+			p.offset_left = 1300
+			p.offset_top = randf_range(60, 700)
+	# Gewitterwolken ziehen langsam vorbei
+	var clouds = $DefenseView/Battlefield/Clouds
+	for c in clouds.get_children():
+		c.position.x -= c.get_meta("cloud_speed") * delta
+		if c.position.x < -c.size.x:
+			c.position.x = 1300 + randf_range(0, 200)
+			c.position.y = randf_range(20, 200)
+	# Nebel driftet langsam nach links (einsame, düstere Atmosphäre)
+	var fog = $DefenseView/Battlefield/Fog
+	fog.position.x = fmod(fog.position.x - 12.0 * delta, 200.0) - 100.0
+	fog.color.a = 0.3 + sin(Time.get_ticks_msec() / 2000.0) * 0.08
+	# Gewitter: zufällige Blitze
+	lightning_timer -= delta
+	if lightning_timer <= 0:
+		lightning_timer = randf_range(2.0, 6.0)
+		_flash_lightning()
 	auto_save_timer += delta
 	if auto_save_timer >= 30.0:
 		auto_save_timer = 0.0
 		_do_save()
+
+func _pulse_red_star() -> void:
+	# Eleganter Puls per Tween-Loop: Stern + Glow skalieren weich auf/ab
+	var star = $DefenseView/Battlefield/RedStar
+	var glow = $DefenseView/Battlefield/RedStarGlow
+	var tween = create_tween().set_loops()
+	tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_property(star, "scale", Vector2(1.08, 1.08), 1.2)
+	tween.parallel().tween_property(glow, "color:a", 0.3, 1.2)
+	tween.tween_property(star, "scale", Vector2(1.0, 1.0), 1.2)
+	tween.parallel().tween_property(glow, "color:a", 0.12, 1.2)
+
+func _flash_lightning() -> void:
+	var bolt = $DefenseView/Battlefield/Lightning
+	bolt.color.a = 0.35
+	SFX.explosion()
+	var tween = bolt.create_tween()
+	tween.tween_property(bolt, "color:a", 0.0, 0.4)
 
 func _switch_view(view: String) -> void:
 	current_view = view
@@ -96,6 +210,49 @@ func _switch_view(view: String) -> void:
 	upgrades_tab.disabled = view == "upgrades"
 	shop_tab.disabled = view == "shop"
 	_update_ui()
+
+func _build_placement_fields() -> void:
+	var field_layer = $DefenseView/PlacementFields
+	for f in troop_fields:
+		var marker = ColorRect.new()
+		marker.color = Color(0.2, 0.9, 1.0, 0.25)
+		marker.offset_left = f.x - 22
+		marker.offset_top = f.y - 22
+		marker.offset_right = f.x + 22
+		marker.offset_bottom = f.y + 22
+		field_layer.add_child(marker)
+	for z in turret_zones:
+		var marker = ColorRect.new()
+		marker.color = Color(1.0, 0.6, 0.1, 0.3)
+		marker.offset_left = z.x - 22
+		marker.offset_top = z.y - 22
+		marker.offset_right = z.x + 22
+		marker.offset_bottom = z.y + 22
+		field_layer.add_child(marker)
+		var lbl = Label.new()
+		lbl.text = "🔧"
+		lbl.offset_left = z.x - 12
+		lbl.offset_top = z.y - 14
+		lbl.offset_right = z.x + 12
+		lbl.offset_bottom = z.y + 14
+		lbl.horizontal_alignment = 1
+		field_layer.add_child(lbl)
+
+func _build_clouds() -> void:
+	var clouds = $DefenseView/Battlefield/Clouds
+	for i in range(6):
+		var c = ColorRect.new()
+		c.color = Color(0.08, 0.05, 0.14, randf_range(0.5, 0.8))
+		c.size = Vector2(randf_range(150, 320), randf_range(40, 80))
+		c.position = Vector2(randf_range(0, 1300), randf_range(20, 200))
+		c.set_meta("cloud_speed", randf_range(8, 20))
+		clouds.add_child(c)
+
+func get_free_field() -> Vector2:
+	for f in troop_fields:
+		if not occupied_fields.has(f):
+			return f
+	return Vector2.ZERO
 
 func _on_home_pressed() -> void:
 	_do_save()
@@ -132,6 +289,18 @@ func _build_battlefield() -> void:
 			win.offset_bottom = win.offset_top + 8
 			skyline.add_child(win)
 		x += w + randf_range(4, 20)
+	_build_clouds()
+	# Wüsten-Windsturm: Sandpartikel, die von rechts nach links wehen
+	var wind = $DefenseView/Battlefield/Wind
+	for i in range(50):
+		var p = ColorRect.new()
+		p.color = Color(0.75, 0.6, 0.35, randf_range(0.2, 0.6))
+		p.offset_left = randf_range(0, 1280)
+		p.offset_top = randf_range(60, 700)
+		p.offset_right = p.offset_left + randf_range(4, 14)
+		p.offset_bottom = p.offset_top + 1.5
+		p.set_meta("wind_speed", randf_range(150, 350))
+		wind.add_child(p)
 	var grid = $DefenseView/Battlefield/Grid
 	for i in range(9):
 		var hl = ColorRect.new()
@@ -168,15 +337,19 @@ func _refresh_troop_buttons() -> void:
 		var btn: Button = troop_buttons[t]
 		var info = TroopTypes.types[t]
 		if TroopTypes.is_unlocked(t):
-			btn.text = "%s Lv.%d%s" % [info["name"], TroopTypes.levels[t], " ✓" if t == selected_troop else ""]
+			btn.text = "%s Lv.%d | Skill: %s%s" % [info["name"], TroopTypes.levels[t], TroopTypes.get_skill_name(t), " ✓" if t == selected_troop else ""]
 			btn.disabled = t == selected_troop
 		else:
 			btn.text = "🔒 %s (%d ⚡)" % [info["name"], info["unlock_cost"]]
 			btn.disabled = game_manager.credits < info["unlock_cost"]
-	level_up_button.text = "⬆ %s auf Lv.%d (%d ⚡)" % [TroopTypes.types[selected_troop]["name"], TroopTypes.levels[selected_troop] + 1, TroopTypes.level_up_cost(selected_troop)]
+	var next_lv = TroopTypes.levels[selected_troop] + 1
+	var milestone = " → 🪓 NAGELKEULE!" if selected_troop == "melee" and next_lv == 10 else ""
+	level_up_button.text = "⬆ %s auf Lv.%d%s (%d ⚡)" % [TroopTypes.types[selected_troop]["name"], next_lv, milestone, TroopTypes.level_up_cost(selected_troop)]
 	level_up_button.disabled = game_manager.credits < TroopTypes.level_up_cost(selected_troop)
-	place_button.text = "➕ Auf Wall platzieren (%d ⚡)" % game_manager.defender_cost
-	place_button.disabled = game_manager.credits < game_manager.defender_cost or wall.get_free_slot() == -1
+	place_button.text = "➕ Truppe setzen (%d ⚡)" % game_manager.defender_cost
+	place_button.disabled = game_manager.credits < game_manager.defender_cost or get_free_field() == Vector2.ZERO
+	turret_button.text = "🔧 Turret (150 ⚡)"
+	turret_button.disabled = game_manager.credits < 150 or occupied_turrets.size() >= turret_zones.size()
 
 func _on_troop_selected(t: String) -> void:
 	if not TroopTypes.is_unlocked(t):
@@ -197,6 +370,24 @@ func _on_level_up_pressed() -> void:
 func _on_place_pressed() -> void:
 	_place_defender()
 
+func _on_turret_pressed() -> void:
+	_place_turret()
+
+func _place_turret() -> void:
+	for z in turret_zones:
+		if not occupied_turrets.has(z):
+			var stats = TroopTypes.get_stats("laser", upgrade_manager.get_damage_bonus() + prestige_manager.get_essence_bonus_damage(), 1.0)
+			var turret: Defender = turret_scene.instantiate()
+			turret.setup(int(stats["dmg"] * 3 * shop_manager.get_damage_multiplier()), 400.0, 1.5, Color(1.0, 0.6, 0.1), "laser", wall.level)
+			$DefenseView/GameArea.add_child(turret)
+			turret.global_position = z
+			occupied_turrets[z] = turret
+			game_manager.spend_credits(150)
+			SFX.upgrade()
+			_update_ui()
+			return
+	game_manager.add_credits(150)
+
 func wall_upgrade_cost() -> int:
 	return 50 + wall.level * 10
 
@@ -206,11 +397,7 @@ func _on_wall_upgrade_pressed() -> void:
 		SFX.upgrade()
 		_update_ui()
 
-func _on_wall_level_changed(new_level: int) -> void:
-	# Re-skin all defenders to match the new era
-	for slot in wall.slots:
-		if slot != null:
-			slot.setup(slot.attack_damage, slot.attack_range, slot.attack_cooldown, Color(1, 1, 1), slot.troop_type, new_level)
+func _on_wall_level_changed(_new_level: int) -> void:
 	_update_ui()
 
 # --- Upgrades ---
@@ -302,7 +489,35 @@ func _on_wave_started(wave_number: int) -> void:
 	if wave_spawner.is_boss_wave(wave_number):
 		VFX.screen_shake(12.0, 0.6)
 		SFX.explosion()
+	_show_wave_banner(wave_number)
 	_update_ui()
+
+func _show_wave_banner(wave_number: int) -> void:
+	var banner = Label.new()
+	var text = "🌊 WELLE %d" % wave_number
+	if wave_spawner.is_mini_boss(wave_number):
+		text = "👹 MINI-BOSS! WELLE 5!"
+	elif wave_spawner.is_boss_wave(wave_number):
+		text = "👹 BOSS-WELLE %d!" % wave_number
+	elif wave_number == 1:
+		text = "🌊 WELLE 1 — Keule/Nahkampf: hoher Schaden, kurze Reichweite!"
+	elif wave_number == 2:
+		text = "🌊 WELLE 2 — Fernkampf (Speer/Stein): große Reichweite, sicher!"
+	elif wave_number == 3:
+		text = "🌊 WELLE 3 — Türme (🔧) in den hinteren Zonen platzieren!"
+	elif wave_number == 4:
+		text = "🌊 WELLE 4 — Upgrades & Shop (Tabs oben) nutzen!"
+	banner.text = text
+	banner.add_theme_font_size_override("font_size", 48)
+	banner.add_theme_color_override("font_color", Color(1, 0.3, 0.3, 1) if wave_spawner.is_boss_wave(wave_number) else Color(0.4, 0.8, 1.0, 1))
+	$UI.add_child(banner)
+	banner.position = Vector2(440, 250)
+	banner.modulate.a = 0.0
+	var tween = banner.create_tween()
+	tween.tween_property(banner, "modulate:a", 1.0, 0.3)
+	tween.tween_interval(1.2)
+	tween.tween_property(banner, "modulate:a", 0.0, 0.5)
+	tween.tween_callback(banner.queue_free)
 
 func _on_wave_cleared(_wave_number: int) -> void:
 	start_wave_button.disabled = false
@@ -341,18 +556,32 @@ func _on_game_over() -> void:
 func _on_start_wave_pressed() -> void:
 	game_manager.start_next_wave()
 
+func _place_defender_free() -> void:
+	var field = get_free_field()
+	if field == Vector2.ZERO:
+		return
+	var stats = TroopTypes.get_stats(selected_troop, upgrade_manager.get_damage_bonus() + prestige_manager.get_essence_bonus_damage(), upgrade_manager.get_cooldown_multiplier() * shop_manager.get_cooldown_multiplier())
+	var defender: Defender = defender_scene.instantiate()
+	defender.setup(int(stats["dmg"] * shop_manager.get_damage_multiplier()), stats["range"], stats["cd"], stats["color"], selected_troop, wall.level, stats.get("milestone_icon", ""))
+	$DefenseView/GameArea.add_child(defender)
+	defender.global_position = field
+	occupied_fields[field] = defender
+
 func _place_defender() -> void:
-	var slot = wall.get_free_slot()
-	if slot == -1:
+	var field = get_free_field()
+	if field == Vector2.ZERO:
 		game_manager.add_credits(game_manager.defender_cost)
 		return
 	var stats = TroopTypes.get_stats(selected_troop, upgrade_manager.get_damage_bonus() + prestige_manager.get_essence_bonus_damage(), upgrade_manager.get_cooldown_multiplier() * shop_manager.get_cooldown_multiplier())
 	var defender: Defender = defender_scene.instantiate()
-	defender.setup(int(stats["dmg"] * shop_manager.get_damage_multiplier()), stats["range"], stats["cd"], stats["color"], selected_troop, wall.level)
-	wall.place_defender(slot, defender)
+	defender.setup(int(stats["dmg"] * shop_manager.get_damage_multiplier()), stats["range"], stats["cd"], stats["color"], selected_troop, wall.level, stats.get("milestone_icon", ""))
+	$DefenseView/GameArea.add_child(defender)
+	defender.global_position = field
+	occupied_fields[field] = defender
 	game_manager.spend_credits(game_manager.defender_cost)
 	game_manager.defender_cost += 10
 	game_manager.defender_cost_changed.emit(game_manager.defender_cost)
+	_update_ui()
 
 func _on_prestige_pressed() -> void:
 	if not prestige_manager.can_prestige(game_manager.current_wave):
@@ -400,7 +629,11 @@ func _do_load() -> void:
 	var data = save_manager.load_game()
 	if data.is_empty():
 		return
+	var offline = save_manager.get_offline_earnings(data, game_manager.credits_per_second)
 	game_manager.apply_loaded_state(data)
+	if offline > 0:
+		game_manager.add_credits(offline)
+		_show_offline_popup(offline)
 	upgrade_manager.load_data(data.get("upgrades", {}))
 	if data.has("prestige"):
 		prestige_manager.load_data(data["prestige"])
@@ -412,6 +645,18 @@ func _do_load() -> void:
 	_refresh_shop_buttons()
 	_refresh_troop_buttons()
 	_update_ui()
+
+func _show_offline_popup(amount: int) -> void:
+	var lbl = Label.new()
+	lbl.text = "💤 Willkommen zurück! +%d ⚡ offline verdient" % amount
+	lbl.add_theme_font_size_override("font_size", 24)
+	lbl.add_theme_color_override("font_color", Color(0.5, 0.9, 1.0, 1))
+	$UI.add_child(lbl)
+	lbl.position = Vector2(340, 300)
+	var tween = lbl.create_tween()
+	tween.tween_interval(3.0)
+	tween.tween_property(lbl, "modulate:a", 0.0, 0.5)
+	tween.tween_callback(lbl.queue_free)
 
 func _try_auto_load() -> void:
 	if save_manager.has_save():

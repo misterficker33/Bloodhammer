@@ -17,6 +17,7 @@ var current_wave: int = 0
 var game_time: float = 0.0
 var is_game_over: bool = false
 var defender_cost: int = 0
+var player_class: String = ""
 
 func _ready() -> void:
 	credits = starting_credits

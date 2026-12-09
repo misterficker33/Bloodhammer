@@ -18,6 +18,7 @@ func _web_has_save() -> bool:
 
 func save_game(game_manager: GameManager, upgrade_manager: UpgradeManager, island_map: IslandMap, wall: Wall, prestige_manager: PrestigeManager = null) -> void:
 	var data = {
+		"timestamp": Time.get_unix_time_from_system(),
 		"credits": game_manager.credits,
 		"current_wave": game_manager.current_wave,
 		"credits_per_second": game_manager.credits_per_second,
@@ -38,6 +39,14 @@ func save_game(game_manager: GameManager, upgrade_manager: UpgradeManager, islan
 	if file:
 		file.store_string(json)
 		file.close()
+
+func get_offline_earnings(data: Dictionary, credits_per_second: float, max_hours: float = 8.0) -> int:
+	# Idle: Credits für die Zeit seit dem letzten Speichern
+	if not data.has("timestamp"):
+		return 0
+	var elapsed = Time.get_unix_time_from_system() - float(data["timestamp"])
+	elapsed = min(elapsed, max_hours * 3600.0)
+	return int(elapsed * credits_per_second)
 
 func load_game() -> Dictionary:
 	if OS.has_feature("web"):

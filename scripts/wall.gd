@@ -49,12 +49,15 @@ func _play_upgrade_effect() -> void:
 	tween.tween_property(visuals, "scale", Vector2(1.0, 1.0), 0.25)
 
 func _visual_tier() -> int:
-	# 5 visual stages across 1000 levels: every 200 levels a new look
+	# Early game: new look every 5 levels up to 25; afterwards every 200 levels
+	if level <= 25:
+		return mini(5, 1 + (level - 1) / 5)
 	return mini(5, 1 + (level - 1) / 200)
 
 func _build_visuals() -> void:
 	for child in visuals.get_children():
 		child.queue_free()
+	_add_shelter()
 	match _visual_tier():
 		1: _build_sandbags()
 		2: _build_wood()
@@ -84,8 +87,7 @@ func _add_neon_line(points: Array, color: Color, width: float = 3.0) -> Line2D:
 	return line
 
 func _build_sandbags() -> void:
-	# Level 1: sand wall + shelter (hut) behind it
-	_add_shelter()
+	# Level 1: sand wall (shelter is drawn separately in _build_visuals)
 	for row in range(4):
 		var off = (row % 2) * 8.0
 		for i in range(4):
