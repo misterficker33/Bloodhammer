@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>🔨 Bloodhammer Prototyp</title>
+<style>
+  body { margin:0; background:#0a0512; color:#eee; font-family:monospace; overflow:hidden; }
+  canvas { display:block; }
+  #ui { position:fixed; top:8px; left:8px; font-size:16px; z-index:2; }
+  #ui button { font-size:16px; padding:6px 12px; margin:2px; cursor:pointer; }
+  #banner { position:fixed; top:40%; width:100%; text-align:center; font-size:40px; color:#5cf; opacity:0; z-index:3; pointer-events:none; }
+</style>
+</head>
+<body>
+<div id="ui">
+  ⚡ <span id="credits">100</span> | 🌊 Welle <span id="wave">0</span> | 🧱 <span id="hp">200</span>/200
+  <br>
+  <button onclick="place()">➕ Truppe (30⚡)</button>
+  <button onclick="startWave()">▶ Welle starten</button>
+  <button onclick="upgradeWall()">🧱 Wall upgraden</button>
+</div>
+<div id="banner"></div>
+<canvas id="c" width="1280" height="720"></canvas>
+<script>
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+let credits = 100, wave = 0, wallHP = 200, wallLv = 1, troops = [], enemies = [], running = false, spawnT = 0;
+const fields = [[140,320],[200,320],[260,320],[440,280],[500,280],[560,280],[440,440],[500,440],[560,440]];
+
+function place(){ if(credits < 30 || troops.length >= fields.length) return; credits -= 30; troops.push({x:fields[troops.length][0], y:fields[troops.length][1], cd:0}); }
+function upgradeWall(){ let cost = 50 + wallLv*10; if(credits < cost || wallLv >= 1000) return; credits -= cost; wallLv++; wallHP = 200 + (wallLv-1)*25; document.getElementById('hp').textContent = wallHP; }
+function startWave(){
+  if(running) return; wave++; running = true; spawnT = 0;
+  let n = 3 + wave*2; if(wave === 5) n = 1;
+  for(let i=0;i<n;i++) setTimeout(()=>enemies.push({x:1300, y:300+Math.random()*200, hp: wave===5?80:5+wave*3, spd: wave===5?20:30+wave*3, dmg: wave===5?30:5+wave*2, reward: wave===5?100:5+wave, boss:wave===5}), i*800);
+  const b = document.getElementById('banner');
+  b.textContent = wave===5 ? '👹 MINI-BOSS!' : '🌊 WELLE ' + wave; b.style.opacity = 1;
+  setTimeout(()=>b.style.opacity = 0, 2000);
+}
+
+setInterval(()=>{ credits += 1; }, 1000); // idle income
+
+function loop(){
+  // Hintergrund: lila Himmel + roter Stern + Sand
+  ctx.fillStyle = '#0d0518'; ctx.fillRect(0,0,1280,490);
+  ctx.fillStyle = `rgba(242,26,26,${0.7+Math.sin(Date.now()/600)*0.3})`;
+  ctx.fillRect(60,40,160,160);
+  ctx.fillStyle = '#1a130b'; ctx.fillRect(0,490,1280,230);
+  // Mauer
+  ctx.fillStyle = wallLv<200 ? '#8a6f4a' : '#3a3f55'; ctx.fillRect(380,60,60,300);
+  ctx.fillStyle = '#a00'; ctx.fillRect(380,20,60,30); // ☭-Fahne
+  // Truppen
+  ctx.font = '24px serif';
+  troops.forEach(t=>{ ctx.fillText('⚔️', t.x-12, t.y+8); });
+  // Gegner
+  enemies.forEach(e=>{
+    e.x -= e.spd*0.016;
+    ctx.fillStyle = e.boss ? '#f33' : '#b22';
+    ctx.beginPath(); ctx.arc(e.x, e.y, e.boss?24:14, 0, 7); ctx.fill();
+    if(e.x <= 440){ wallHP -= e.dmg; e.x = -999; check(); }
+  });
+  // Schüsse
+  troops.forEach(t=>{
+    t.cd -= 0.016;
+    if(t.cd <= 0){
+      let tgt = enemies.find(e=>e.x>t.x && e.x < t.x+300);
+      if(tgt){ tgt.hp -= 3; t.cd = 3; if(tgt.hp<=0){ credits += tgt.reward; tgt.x = -999; } }
+    }
+  });
+  enemies = enemies.filter(e=>e.x > 0);
+  if(running && enemies.length===0){ running = false; }
+  document.getElementById('credits').textContent = Math.floor(credits);
+  document.getElementById('wave').textContent = wave;
+  document.getElementById('hp').textContent = wallHP;
+  requestAnimationFrame(loop);
+}
+function check(){ if(wallHP <= 0){ alert('💀 GAME OVER bei Welle ' + wave); location.reload(); } }
+loop();
+</script>
+</body>
+</html>
